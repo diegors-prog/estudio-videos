@@ -1,0 +1,122 @@
+{
+  "versao": 1,
+  "ramo": "paisagismo",
+  "modo": "anuncio",
+  "titulo": "Raiz Paisagismo",
+  "regiao": "fictícia: casa térrea simples, clima tropical",
+  "estilo": "jardim tropical, madeira e pedra natural",
+  "render_leve": false,
+  "gancho": [
+    { "texto": "ISSO AQUI", "x": 130, "y": 560, "rot": -3, "size": 92 },
+    { "texto": "VIRA JARDIM?", "x": 130, "y": 700, "rot": 2, "size": 80 }
+  ],
+  "areas": [
+    {
+      "id": "frente",
+      "rotulo": "FRENTE",
+      "pedido": "",
+      "proposta": "gramado, caminho de pedra natural e canteiro florido junto à casa",
+      "fotos": [
+        {
+          "id": "frente",
+          "original": null,
+          "recorte": null,
+          "borrar": [],
+          "guias": [],
+          "ancoras": ["casa", "telhado", "porta", "janela", "muros laterais", "traçado do caminho até a porta"],
+          "muda": "gramado de grama esmeralda no lugar da terra; pisantes de pedra natural com pedrisco branco no lugar do caminho de cimento; canteiro florido junto à parede da casa com lavanda, agapanto e moreia; duas palmeiras ráfia em vasos perto da porta; muros rebocados e pintados de cinza claro com trepadeira; casa com pintura nova branca",
+          "remove": ["restos de obra"],
+          "camadas": ["depois"],
+          "cena": {
+            "dir": "dir",
+            "dur": 9.0,
+            "t": { "rotulo": 1.95, "folhas": 2.15, "notas": 3.75, "passo": 0.7, "saiNotas": 6.6, "saida": 8.7 },
+            "rotulo": { "x": 130, "y": 330, "rot": -3 },
+            "notas": [
+              { "texto": "CANTEIRO FLORIDO", "alvo": [440, 745], "etq": [140, 520], "rot": 2, "c": [420, 670], "de": [400, 596] },
+              { "texto": "CAMINHO DE PEDRA", "alvo": [905, 1140], "etq": [160, 960], "rot": -2, "c": [870, 990], "de": [740, 996] },
+              { "texto": "GRAMA ESMERALDA", "alvo": [300, 1480], "etq": [140, 1120], "rot": 2, "c": [250, 1330], "de": [330, 1196] }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "corredor",
+      "rotulo": "CORREDOR",
+      "pedido": "",
+      "proposta": "pedrisco com pisantes, bambu e plantas tropicais ao longo do muro",
+      "fotos": [
+        {
+          "id": "corredor",
+          "original": null,
+          "recorte": null,
+          "borrar": [],
+          "guias": [],
+          "ancoras": ["parede da casa à esquerda com as mesmas janelas", "muro à direita", "beiral do telhado", "fundo do corredor"],
+          "muda": "chão de pedrisco branco com pisantes retangulares de concreto claro em fila até o fundo; faixa de bambu mossô e plantas tropicais (palmeira ráfia e costela-de-adão) ao longo do muro da direita; muro rebocado e pintado de verde-oliva escuro; parede da casa pintada de branco",
+          "remove": ["mangueira", "poça", "musgo"],
+          "camadas": ["depois"],
+          "cena": {
+            "dir": "esq",
+            "dur": 7.3,
+            "t": { "entra": 0, "rotulo": 0.35, "folhas": 1.4, "notas": 3.0, "passo": 0.7, "saiNotas": 6.0, "saida": 7.0 },
+            "rotulo": { "x": 130, "y": 330, "rot": 2 },
+            "notas": [
+              { "texto": "BAMBU MOSSÔ", "alvo": [870, 740], "etq": [380, 520], "rot": -2, "c": [830, 650], "de": [760, 596] },
+              { "texto": "PEDRISCO", "alvo": [262, 1330], "etq": [140, 960], "rot": 2, "c": [240, 1180], "de": [290, 1036] },
+              { "texto": "PISANTES", "alvo": [515, 1400], "etq": [430, 1150], "rot": -2, "c": [560, 1320], "de": [570, 1226] }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fundos",
+      "rotulo": "FUNDOS",
+      "pedido": "",
+      "proposta": "deck de madeira, jardim vertical, pergolado e iluminação de jardim",
+      "fotos": [
+        {
+          "id": "fundos",
+          "original": null,
+          "recorte": null,
+          "borrar": [],
+          "guias": [],
+          "ancoras": ["muro do fundo", "parede da casa à esquerda com a torneira", "batente da porta à direita", "limites do quintal"],
+          "muda": "deck de madeira cumaru perto da câmera; gramado no restante; muro do fundo rebocado e pintado de grafite com jardim vertical de samambaias no centro; pergolado de madeira com trepadeira no canto direito; canteiros com palmeira ráfia, helicônia e costela-de-adão junto aos muros; banco de madeira encostado no muro",
+          "remove": ["entulho", "mato", "varal"],
+          "camadas": ["depois", "noite"],
+          "cena": {
+            "dir": "dir",
+            "dur": 9.8,
+            "t": { "entra": 0, "rotulo": 0.35, "folhas": 1.4, "notas": 3.0, "passo": 0.7, "saiNotas": 6.0, "cai": 6.25, "luz": 7.15, "saida": 9.5 },
+            "rotulo": { "x": 130, "y": 330, "rot": -2 },
+            "extra": { "texto": "+ ILUMINAÇÃO", "x": 150, "y": 1040, "rot": 3 },
+            "notas": [
+              { "texto": "JARDIM VERTICAL", "alvo": [560, 600], "etq": [150, 860], "rot": -2, "c": [470, 720], "de": [430, 862] },
+              { "texto": "PERGOLADO", "alvo": [915, 720], "etq": [400, 1000], "rot": 3, "c": [900, 900], "de": [700, 1002] },
+              { "texto": "DECK DE MADEIRA", "alvo": [540, 1460], "etq": [140, 1150], "rot": 2, "c": [500, 1340], "de": [420, 1226] }
+            ],
+            "continua": true
+          }
+        }
+      ]
+    }
+  ],
+  "final": {
+    "fundo": { "foto": "fundos", "camada": "noite" },
+    "dur": 7.2,
+    "continua": true,
+    "camIni": 1.068,
+    "linhas": [
+      { "texto": "MANDA A FOTO", "x": 130, "y": 470, "rot": -3, "size": 80, "t": 0.45 },
+      { "texto": "DO SEU QUINTAL", "x": 140, "y": 625, "rot": 2, "size": 72, "t": 0.65 },
+      { "texto": "pelo WhatsApp e a gente mostra como ele pode ficar", "x": 140, "y": 780, "rot": -1, "size": 40, "t": 1.5, "largura": 640 },
+      { "texto": "RAIZ PAISAGISMO", "x": 140, "y": 975, "rot": 2, "size": 48, "t": 2.3 }
+    ],
+    "aviso": { "texto": "simulação com IA · nome fictício", "x": 140, "y": 1095, "rot": -1, "size": 28, "t": 2.7, "largura": 640 },
+    "sublinhado": { "d": "M 610 593 Q 725 583 840 599", "t": 1.05 }
+  },
+  "trilha": { "arquivo": "video/assets/bgm/track.mp3", "volume": 0.75, "inicio": 0 }
+}

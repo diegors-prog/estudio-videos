@@ -1,0 +1,98 @@
+// Configuração do usuário em ~/.estudio-videos.json, comum às skills do plugin:
+//   { "pastaTrabalho": "<pasta>", "video_de_texto": { "pasta": "<pasta>" } }
+// pastaTrabalho é guardada pela skill preparar (pasta_trabalho.mjs); video_de_texto.pasta pela video-de-texto
+// (pasta.mjs). Aqui ficam as regras que as duas usam: ler e gravar sem estragar o arquivo, recusar pasta na nuvem
+// ou dentro do plugin, e a pasta dos ramos criados pela pessoa (<pasta de trabalho>/ramos/).
+// Só biblioteca padrão do Node (>= 22.19). Funciona em Windows e macOS.
+import { existsSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve, sep } from "node:path";
+import { lerJson } from "./projeto.mjs";
+
+export const CONFIG = join(homedir(), ".estudio-videos.json");
+export const PASTA_PADRAO = join(homedir(), "estudio-videos");
+
+export const expandir = (p) => resolve(String(p).replace(/^~(?=$|[\\/])/, homedir()));
+
+// { existe, dados, invalido }: nunca lança; quem for gravar usa gravarConfig, que recusa arquivo inválido
+export function lerConfig() {
+  if (!existsSync(CONFIG)) return { existe: false, dados: {} };
+  try {
+    const j = lerJson(CONFIG);
+    return j && typeof j === "object" && !Array.isArray(j) ? { existe: true, dados: j } : { existe: true, dados: {}, invalido: true };
+  } catch {
+    return { existe: true, dados: {}, invalido: true };
+  }
+}
+
+// muda o arquivo sem perder os outros campos; recusa sobrescrever um arquivo que não dá para ler
+export function gravarConfig(mudar) {
+  const c = lerConfig();
+  if (c.invalido) {
+    throw new Error(`${CONFIG} não é um JSON válido, e gravar por cima apagaria o que está nele. Corrija o arquivo (ou apague, se não tiver nada importante) e rode de novo.`);
+  }
+  const dados = mudar({ ...c.dados }) || c.dados;
+  const tmp = `${CONFIG}.tmp`;
+  writeFileSync(tmp, JSON.stringify(dados, null, 2) + "\n");
+  renameSync(tmp, CONFIG);
+  return dados;
+}
+
+// pasta sincronizada com a nuvem? devolve o nome do serviço ou null
+export function nuvem(p) {
+  const n = resolve(p).toLowerCase();
+  const raizes = [process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial]
+    .filter(Boolean)
+    .map((r) => resolve(r).toLowerCase());
+  if (raizes.some((r) => n === r || n.startsWith(r + sep))) return "OneDrive";
+  if (/[\\/]onedrive[^\\/]*([\\/]|$)/i.test(p)) return "OneDrive";
+  if (/[\\/]library[\\/]cloudstorage[\\/]onedrive/i.test(p)) return "OneDrive";
+  if (/[\\/]library[\\/]mobile documents[\\/]/i.test(p)) return "iCloud";
+  if (/[\\/]library[\\/]cloudstorage[\\/]/i.test(p)) return "uma pasta de nuvem";
+  if (/[\\/](dropbox|google drive|googledrive|meu drive|my drive)([\\/]|$)/i.test(p)) return "uma pasta de nuvem";
+  return null;
+}
+
+// a pasta está dentro do plugin (instalado ou o repositório)? Projetos não se misturam com o plugin
+export function dentroDoPlugin(p) {
+  let d = resolve(p);
+  for (let i = 0; i < 12; i++) {
+    if (existsSync(join(d, ".claude-plugin", "marketplace.json")) || existsSync(join(d, ".claude-plugin", "plugin.json"))) return true;
+    const pai = dirname(d);
+    if (pai === d) break;
+    d = pai;
+  }
+  return false;
+}
+
+// regra única para guardar uma pasta de projetos: fora da nuvem e fora do plugin, a não ser com --mesmo-assim
+export function conferirPastaNova(pasta, mesmoAssim) {
+  if (mesmoAssim) return;
+  const n = nuvem(pasta);
+  if (n) {
+    throw new Error(`${pasta} está dentro de ${n}. A sincronização trava arquivos no render e enche a nuvem com vídeos. Escolha uma pasta fora dela (ex.: ${PASTA_PADRAO}) ou repita com --mesmo-assim.`);
+  }
+  if (dentroDoPlugin(pasta)) {
+    throw new Error(`${pasta} fica dentro da pasta do plugin, que é trocada a cada atualização. Escolha uma pasta separada para os projetos (ex.: ${PASTA_PADRAO}) ou repita com --mesmo-assim.`);
+  }
+}
+
+// pasta de trabalho guardada pela skill preparar, ou null
+export function pastaTrabalho() {
+  const v = lerConfig().dados.pastaTrabalho;
+  return typeof v === "string" && v.trim() ? expandir(v) : null;
+}
+
+// ramos e pacotes visuais criados pela pessoa: <pasta de trabalho>/ramos/ (fora do plugin, sobrevive às atualizações)
+export function pastaRamos() {
+  return join(pastaTrabalho() || PASTA_PADRAO, "ramos");
+}
+
+// arquivos de uma extensão na pasta de ramos da pessoa (nomes sem a extensão)
+export function ramosDaPessoa(ext) {
+  try {
+    return readdirSync(pastaRamos()).filter((f) => f.toLowerCase().endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort();
+  } catch {
+    return [];
+  }
+}

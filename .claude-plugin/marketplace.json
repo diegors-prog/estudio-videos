@@ -1,0 +1,16 @@
+{
+  "name": "estudio-videos",
+  "owner": {
+    "name": "diegors-prog"
+  },
+  "metadata": {
+    "description": "Estúdio de vídeos verticais para o Claude Code, feitos com HyperFrames."
+  },
+  "plugins": [
+    {
+      "name": "videos",
+      "source": "./plugins/videos",
+      "description": "Vídeos verticais com HyperFrames e conteúdo para Instagram: antes e depois, imagem, vídeo de texto, roteiro, espião, maestro, revisão com som, garimpo de clientes no Instagram e preparo do computador."
+    }
+  ]
+}

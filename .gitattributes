@@ -1,0 +1,12 @@
+# Texto sempre com LF, em qualquer sistema: o plugin roda igual no Windows e no Mac
+* text=auto eol=lf
+
+# Binários
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.woff2 binary
+*.ttf binary
+*.mp4 binary

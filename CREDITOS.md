@@ -1,0 +1,33 @@
+# Créditos e licença
+
+## Este plugin
+
+Código, textos e exemplos deste repositório estão sob a licença **Creative Commons Atribuição-NãoComercial 4.0
+Internacional (CC BY-NC 4.0)**. O texto completo está em [LICENSE](LICENSE).
+
+- **Pode:** usar, copiar, adaptar e repassar de graça, citando a autoria (diegors-prog) e a licença.
+- **Não pode:** vender o plugin, partes dele ou versões adaptadas, nem cobrar pelo acesso a eles.
+- **Permissão adicional do autor**, além da licença: use o plugin no seu próprio negócio para produzir os seus vídeos,
+  roteiros e materiais, inclusive com fins comerciais. Os vídeos e textos que você produz com ele são seus.
+
+## De terceiros, cada um com a própria licença
+
+- **HyperFrames** (CLI e skills), da HeyGen: Apache-2.0. Não vem neste repositório: a skill `preparar` instala da fonte
+  oficial.
+- **Fonte Permanent Marker** (Font Diner): Apache-2.0, com o `LICENSE.txt` ao lado dela em
+  `plugins/videos/skills/antes-e-depois/assets/fonts/`.
+- **Efeitos sonoros**: vêm da skill `media-use` da HyperFrames, instalada à parte. A trilha é baixada pela pessoa, que
+  responde pela licença dela.
+
+## Serviços usados com a conta da própria pessoa
+
+Google Gemini e YouTube Data API (`espiao`, `assistir-video`), Apify (`garimpo`), ChatGPT e Codex da OpenAI
+(`gerar-imagem`) e HeyGen (render na nuvem, opcional). Cada um segue os termos do próprio serviço, e as chaves ficam no
+computador da pessoa.
+
+## Método de roteiro
+
+O kishotenketsu é uma estrutura narrativa clássica do Leste Asiático, em quatro tempos. O texto do método
+(`plugins/videos/skills/roteiro/references/metodo.md`) foi escrito para este plugin, com palavras e exemplos próprios.
+A leitura que inspirou a abordagem é o livro *Kishotenketsu: o método narrativo que vende sem parecer venda*, de Klayver
+Carvalho (Hard Editora, 2026).

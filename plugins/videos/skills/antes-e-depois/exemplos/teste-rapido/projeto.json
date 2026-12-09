@@ -1,0 +1,42 @@
+{
+  "versao": 1,
+  "ramo": "paisagismo",
+  "modo": "entrega",
+  "titulo": "Casa de Exemplo",
+  "regiao": "fictícia: casa térrea simples, clima tropical",
+  "estilo": "jardim tropical, madeira e pedra natural",
+  "gancho": [{ "texto": "CASA DE EXEMPLO" }],
+  "areas": [
+    {
+      "id": "frente",
+      "rotulo": "FRENTE",
+      "pedido": "",
+      "proposta": "gramado, caminho de pedra natural e canteiro florido junto à casa",
+      "fotos": [
+        {
+          "id": "frente",
+          "original": "fotos-originais/foto1.jpg",
+          "recorte": null,
+          "borrar": [],
+          "guias": [],
+          "ancoras": ["casa", "telhado", "porta", "janela", "muros laterais", "traçado do caminho até a porta"],
+          "muda": "gramado de grama esmeralda no lugar da terra; pisantes de pedra natural com pedrisco branco no lugar do caminho de cimento; canteiro florido junto à parede da casa com lavanda, agapanto e moreia; duas palmeiras ráfia em vasos perto da porta; muros rebocados e pintados de cinza claro com trepadeira; casa com pintura nova branca",
+          "remove": ["restos de obra"],
+          "camadas": ["depois"],
+          "cena": {
+            "notas": [
+              { "texto": "CANTEIRO FLORIDO", "alvo": [440, 745] },
+              { "texto": "CAMINHO DE PEDRA", "alvo": [905, 1140] }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "final": {
+    "dur": 4.2,
+    "linhas": [{ "texto": "CASA DE EXEMPLO" }],
+    "aviso": { "texto": "imagens simuladas com IA · casa fictícia" }
+  },
+  "trilha": null
+}

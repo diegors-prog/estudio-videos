@@ -1,0 +1,19 @@
+{
+  "conta": "minha-conta-pt",
+  "negocio": "uma empresa de paisagismo residencial que projeta e executa jardins em casas e condomínios",
+  "publico": "donos de casa com quintal ou jardim, de classe média, que querem valorizar o imóvel",
+  "idioma": "pt",
+  "regiao": "BR",
+  "janela_horas": 72,
+  "max_duracao_s": 180,
+  "min_views": 5000,
+  "consultas": [
+    "jardim pequeno ideias",
+    "paisagismo antes e depois",
+    "quintal transformação",
+    "plantas para área externa",
+    "manutenção de jardim dicas",
+    "casa valorizada reforma"
+  ],
+  "excluir_canais": []
+}

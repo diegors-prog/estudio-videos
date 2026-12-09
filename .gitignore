@@ -1,0 +1,33 @@
+# Pastas de trabalho (projetos de vídeo ficam fora do repositório; estas pegam testes feitos aqui por engano)
+/trabalho/
+/projetos/
+/testes/
+conferencia/
+entrega/
+
+# Artefatos de render e da CLI da HyperFrames
+renders/
+.hyperframes/
+node_modules/
+
+# Áudio: nenhum arquivo de áudio entra no repositório (licenças)
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.ogg
+*.flac
+
+# Logs e temporários
+*.log
+*.tmp
+.tmp-*
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Configuração local
+.claude/settings.local.json
+.env

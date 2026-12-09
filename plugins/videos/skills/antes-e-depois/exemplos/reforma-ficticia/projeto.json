@@ -1,0 +1,120 @@
+{
+  "versao": 1,
+  "ramo": "reforma",
+  "modo": "anuncio",
+  "titulo": "Obra Leve Reformas",
+  "regiao": "fictícia: apartamento antigo dos anos 1980",
+  "estilo": "claro e aconchegante, madeira clara e preto",
+  "render_leve": false,
+  "gancho": [
+    { "texto": "ISSO AQUI", "x": 130, "y": 560, "rot": -3, "size": 92 },
+    { "texto": "TEM JEITO?", "x": 150, "y": 700, "rot": 2, "size": 92 }
+  ],
+  "areas": [
+    {
+      "id": "sala",
+      "rotulo": "SALA",
+      "pedido": "",
+      "proposta": "piso novo, janela nova, gesso com luz embutida e, no fim, a sala mobiliada",
+      "fotos": [
+        {
+          "id": "sala",
+          "original": null,
+          "recorte": null,
+          "borrar": [],
+          "guias": [],
+          "ancoras": ["janela", "porta", "paredes", "teto", "piso"],
+          "muda": "piso vinílico amadeirado claro no lugar do taco; paredes lisas pintadas de branco quente; rodapé branco alto; esquadria de alumínio preto no mesmo vão da janela; porta nova lisa de madeira clara; teto de gesso com iluminação embutida de LED quente; tomadas novas; a sala continua sem móveis",
+          "remove": ["manchas de umidade", "luminária fluorescente"],
+          "camadas": ["depois", "decor"],
+          "cena": {
+            "dir": "desce",
+            "dur": 9.6,
+            "t": { "rotulo": 1.95, "rolo": 2.15, "notas": 3.75, "passo": 0.7, "saiNotas": 6.7, "decor": 6.95, "saida": 9.3 },
+            "rotulo": { "x": 120, "y": 330, "rot": -3 },
+            "extra": { "texto": "+ MÓVEIS", "x": 380, "y": 470, "rot": 3 },
+            "notas": [
+              { "texto": "LUZ EMBUTIDA", "alvo": [985, 180], "etq": [440, 460], "rot": 2, "c": [960, 360], "de": [845, 468] },
+              { "texto": "JANELA NOVA", "alvo": [480, 815], "etq": [140, 1000], "rot": -3, "c": [420, 890], "de": [380, 1000] },
+              { "texto": "PISO NOVO", "alvo": [610, 1520], "etq": [420, 1160], "rot": 2, "c": [650, 1370], "de": [580, 1234] }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozinha",
+      "rotulo": "COZINHA",
+      "pedido": "",
+      "proposta": "azulejo metrô, bancada de quartzo e armários sob medida",
+      "fotos": [
+        {
+          "id": "cozinha",
+          "original": null,
+          "recorte": null,
+          "borrar": [],
+          "guias": [],
+          "ancoras": ["janela no mesmo lugar e tamanho", "bancada no mesmo lugar e altura", "paredes", "teto", "batente da porta"],
+          "muda": "azulejo branco retangular estilo metrô; bancada de quartzo branco com cuba de inox embutida e torneira preta; armários sob medida de madeira clara com puxadores pretos; esquadria de alumínio preto no mesmo vão da janela; piso porcelanato cinza-claro; luminária pendente moderna",
+          "remove": ["lâmpada pendurada no fio"],
+          "camadas": ["depois"],
+          "cena": {
+            "dir": "sobe",
+            "dur": 7.3,
+            "t": { "entra": 0, "rotulo": 0.35, "rolo": 1.4, "notas": 3.0, "passo": 0.7, "saiNotas": 6.0, "saida": 7.0 },
+            "rotulo": { "x": 120, "y": 330, "rot": 2 },
+            "notas": [
+              { "texto": "AZULEJO NOVO", "alvo": [950, 760], "etq": [440, 480], "rot": -2, "c": [945, 620], "de": [840, 554] },
+              { "texto": "BANCADA DE QUARTZO", "alvo": [660, 1040], "etq": [140, 820], "rot": 2, "c": [680, 960], "de": [600, 894] },
+              { "texto": "ARMÁRIO SOB MEDIDA", "alvo": [250, 1420], "etq": [140, 1140], "rot": -3, "c": [250, 1340], "de": [300, 1214] }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "banheiro",
+      "rotulo": "BANHEIRO",
+      "pedido": "",
+      "proposta": "porcelanato, box de vidro incolor, bancada suspensa e espelho com LED",
+      "fotos": [
+        {
+          "id": "banheiro",
+          "original": null,
+          "recorte": null,
+          "borrar": [],
+          "guias": [],
+          "ancoras": ["pia", "vaso", "box", "espelho", "janela do alto", "batente da porta"],
+          "muda": "porcelanato branco acetinado em placas grandes nas paredes, com revestimento verde-sálvia dentro do box; box de vidro incolor com perfil preto; bancada suspensa de madeira clara com cuba de apoio branca; espelho redondo com iluminação de LED; vaso sanitário branco moderno; piso porcelanato cinza-claro",
+          "remove": ["azulejo rosa", "box canelado"],
+          "camadas": ["depois"],
+          "cena": {
+            "dir": "desce",
+            "dur": 7.3,
+            "t": { "entra": 0, "rotulo": 0.35, "rolo": 1.4, "notas": 3.0, "passo": 0.7, "saiNotas": 6.0, "saida": 7.0 },
+            "rotulo": { "x": 120, "y": 330, "rot": -2 },
+            "notas": [
+              { "texto": "BOX DE VIDRO", "alvo": [845, 810], "etq": [440, 480], "rot": 3, "c": [880, 660], "de": [790, 554] },
+              { "texto": "ESPELHO COM LED", "alvo": [240, 705], "etq": [250, 880], "rot": -2, "c": [300, 790], "de": [285, 880] },
+              { "texto": "BANCADA SUSPENSA", "alvo": [270, 1460], "etq": [140, 1135], "rot": 2, "c": [330, 1340], "de": [300, 1209] }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "final": {
+    "fundo": { "foto": "sala", "camada": "decor" },
+    "dur": 7.2,
+    "continua": false,
+    "linhas": [
+      { "texto": "MANDA A FOTO", "x": 130, "y": 470, "rot": -3, "size": 80, "t": 0.45 },
+      { "texto": "DO SEU CÔMODO", "x": 140, "y": 625, "rot": 2, "size": 74, "t": 0.65 },
+      { "texto": "pelo WhatsApp e a gente mostra como ele pode ficar", "x": 140, "y": 790, "rot": -1, "size": 44, "t": 1.5, "largura": 660 },
+      { "texto": "OBRA LEVE REFORMAS", "x": 140, "y": 975, "rot": 2, "size": 46, "t": 2.3 }
+    ],
+    "aviso": { "texto": "imagens simuladas com IA · nome fictício", "x": 140, "y": 1095, "rot": -1, "size": 28, "t": 2.7, "largura": 600 },
+    "sublinhado": { "d": "M 545 593 Q 670 583 800 599", "t": 1.05 }
+  },
+  "trilha": { "arquivo": "video/assets/bgm/track.mp3", "volume": 0.75, "inicio": 0 }
+}
