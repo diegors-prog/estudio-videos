@@ -2,7 +2,8 @@
 // Monta a pasta entrega/ para o cliente:
 //   <titulo>[-<ramo>].mp4          o vídeo (de --video, ou o mp4 mais novo em video/renders/); o ramo só entra no
 //                                  nome quando o título não o traz
-//   NN-<foto>-depois.jpg           a proposta (ou a foto real da obra pronta) de cada foto, a imagem 2:3 inteira
+//   NN-<foto>-depois.jpg           a proposta (ou a foto real da obra pronta) de cada foto, a imagem 2:3 inteira em uso
+//                                  (o composto do compor.mjs, quando houver; composto velho dá aviso)
 //   NN-<foto>-antes-e-depois.jpg   antes | depois lado a lado, com ANTES e DEPOIS escritos (se o FFmpeg escrever texto)
 //   NN-<foto>-<camada>.jpg         noite ou decor, quando houver
 //   REVIEW.md                      inicial: pedido, tabela de cenas com as notas, as notas de trabalho de
@@ -16,7 +17,9 @@
 // Uso: node entregar.mjs <projeto> [--video <mp4>] [--mesmo-assim]
 import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { arquivo, arquivoVideo, camadas, carregarProjeto, depoisReal, ffprobeBin, fotos, garantirPasta, lerJson, pastas, rodar } from "./lib/projeto.mjs";
+import {
+  arquivoFinal, arquivoVideo, avisoCompostoVelho, camadas, carregarProjeto, depoisReal, ffprobeBin, fotos, garantirPasta, lerJson, pastas, rodar,
+} from "./lib/projeto.mjs";
 import { aviso, executar, lerArgs, num, slug } from "./lib/cli.mjs";
 import { JPG, avisarSemTexto, dimensoes, ehDoisTres, ff, textoDisponivel, textoFiltro } from "./lib/imagem.mjs";
 
@@ -32,9 +35,11 @@ function maisNovo(dir, ext) {
   return arqs.length ? arqs[0].arq : null;
 }
 
-// imagem de trabalho (2:3) ou, se faltar, a do vídeo (1080x1920)
+// imagem de trabalho em uso (2:3; o composto, quando houver) ou, se faltar, a do vídeo (1080x1920)
 function fonte(p, fotoId, camada) {
-  const a = arquivo(p, fotoId, camada);
+  const velho = avisoCompostoVelho(p, fotoId, camada);
+  if (velho) aviso(velho);
+  const a = arquivoFinal(p, fotoId, camada);
   if (existsSync(a)) return a;
   const v = arquivoVideo(p, fotoId, camada);
   return existsSync(v) ? v : null;

@@ -56,14 +56,24 @@ O que você precisa saber do script:
   arquivo com vírgula (os downloads do ChatGPT têm) só funciona assim.
 - O Codex roda numa pasta temporária de nome neutro, que recebe só as referências: não vê o resto da `--pasta` nem o
   nome dela. A imagem volta para a `--saida` (relativa à `--pasta`); a pasta temporária é apagada no fim.
-- O log fica em `<pasta>/_codex/<nome>.log` e a resposta do Codex em `_codex/<nome>.resposta.txt`. Se já existia um
-  arquivo com o nome da saída, ele vai para `_codex/<nome>.anterior.png` e volta para o lugar se a geração falhar.
-- Se o Codex salvar com outro nome, o script usa a imagem nova desta geração (avisa). Se não houver nenhuma, ou houver
-  mais de uma diferente, termina com erro, sem copiar nada: gere de novo.
+- O texto vai para o Codex com a imagem 1 como alvo da edição, todas as `--refs` em `referenced_image_paths` e o seu
+  prompt entre as linhas `INÍCIO DO PEDIDO` e `FIM DO PEDIDO`, para seguir fiel e completo à ferramenta de imagem (ele
+  pode traduzir para o inglês, mas não deve resumir nem enfeitar). O `--dry-run` mostra esse texto.
+- O log fica em `<pasta>/_codex/<nome>.log` e a resposta do Codex em `_codex/<nome>.resposta.txt`. O Codex responde com
+  o caminho salvo na 1ª linha e, depois de `PROMPT USADO:`, o texto exato que passou ao gerador; o script grava esse
+  texto em `_codex/<nome>.prompt-usado.txt` (campo `prompt_usado` do JSON) e avisa quando ele falta (também quando o
+  Codex não grava resposta nenhuma; aí o campo `resposta` vem null) ou veio com menos de 60% do tamanho do pedido
+  (sinal de resumo). Se já existia um arquivo com o nome da saída, ele vai para `_codex/<nome>.anterior.png` e volta
+  para o lugar se a geração falhar.
+- Se o Codex salvar com outro nome, o script usa a imagem nova desta geração (avisa); com mais de uma diferente, usa a
+  que a 1ª linha da resposta aponta (avisa). Se não houver nenhuma, ou houver mais de uma sem a 1ª linha apontar uma
+  delas, termina com erro, sem copiar nada: gere de novo.
 - No fim, imprime um JSON com `status` `ok`, `aviso` ou `erro` (dimensões e proporção conferidas com o ffprobe).
   `--esforco low` é o padrão (esforço alto gasta mais cota sem melhorar a imagem).
 
-Depois de gerar, sempre olhe a imagem (Read) antes de usar: o script confere o arquivo, não o conteúdo.
+Depois de gerar, sempre olhe a imagem (Read) antes de usar: o script confere o arquivo, não o conteúdo. Leia também o
+`_codex/<nome>.prompt-usado.txt`: se faltou a 1ª linha (foto real de celular), o "Fica idêntico" ou o "Evite", a
+imagem tende a sair com cara de render. Diga isso ao mostrar a imagem e, se ela saiu ruim, gere de novo.
 
 ## Modo manual
 
@@ -98,35 +108,59 @@ largura x altura, proporção e tamanho em KB. Tamanhos que a IA devolve: retrat
 
 ## Escrever a descrição
 
-Ordem: estilo, assunto, ação, cenário, luz, ângulo de câmera, clima, detalhe técnico. O mais importante primeiro.
-Descreva o que deve aparecer; use negação só como limite duro (onde o objeto não entra, "sem texto", "nada sobre a
-rampa"), sempre junto da descrição positiva. Texto, números e logos ficam fora da imagem: entram depois, no vídeo ou na
-página, porque modelo de imagem erra letras. Termine com "sem texto nem letras".
+Ordem: meio (foto real, ilustração, maquete 3D), assunto, ação, cenário, luz, ângulo de câmera, clima, detalhe
+técnico. O mais importante primeiro. Descreva o que deve aparecer; use negação só como limite duro (onde o objeto não
+entra, "sem texto", "nada sobre a rampa"), sempre junto da descrição positiva. Texto, números e logos ficam fora da
+imagem: entram depois, no vídeo ou na página, porque modelo de imagem erra letras. Termine com "sem texto nem letras".
 
-Exemplo: "maquete ilustrativa em 3D isométrico de um apartamento de 2 quartos, 1 suíte e sala integrada com varanda,
-vista de cima com cortes nas paredes, móveis claros, render arquitetônico limpo, luz suave, sem texto nem letras".
+Exemplo de maquete: "maquete ilustrativa em 3D isométrico de um apartamento de 2 quartos, 1 suíte e sala integrada com
+varanda, vista de cima com cortes nas paredes, móveis claros, render arquitetônico limpo, luz suave, sem texto nem
+letras".
+
+Exemplo de foto real: "foto real de celular, sem edição, de um quintal pequeno com gramado recém-plantado e um banco
+de madeira encostado no muro, tirada em pé na porta da cozinha, luz do meio-dia com sombras duras, grão leve, mudas de
+tamanhos um pouco diferentes e terra aparecendo entre elas; nada de render, ilustração, HDR ou cara de catálogo; sem
+texto nem letras". Para foto, use palavras de foto (celular, luz natural, sombra, grão) e a imperfeição do mundo real;
+"realista" sozinho não basta.
 
 ## Editar uma foto existente
 
 Vale para foto ou quadro parado. Vídeo filmado precisa de IA de vídeo, fora desta skill.
 
+- **Diga o meio na 1ª linha**: "edição de uma foto real de celular, sem retoque: a imagem 1 é o alvo da edição (não
+  crie uma cena nova). Não é render 3D, CGI, ilustração, pintura nem foto de revista."
 - **Peça edição, não cena nova**: "edite a imagem 1 (não crie uma cena nova)", com "exatamente o mesmo enquadramento, a
   mesma posição e altura da câmera, a mesma lente e a mesma perspectiva".
+- **Mude só, e o resto fica idêntico**: "mude só: ...; remova só: ..." e a lista do que fica idêntico à imagem 1, com
+  céu, vizinhos e a aparência da foto: textura, manchas, grão, nitidez, contraste, exposição e balanço de branco ("não
+  redesenhe, não limpe e não realce essas áreas"). O gerador refaz a foto inteira; sem essa lista, ele inventa textura
+  no céu e nas paredes.
+- **A luz da própria foto**: a mesma hora e exposição, sombras tão escuras quanto as da original, sombra de contato no
+  que é novo, na mesma direção e com a mesma dureza das sombras que já existem.
+- **O que é novo, como é de verdade**: imperfeição de vida real e porte de entrega (mudas de tamanhos um pouco
+  diferentes, terra aparente, emendas e variação de tom), nunca catálogo.
+- **Lista do que evitar**: render, CGI, 3D, ilustração, pintura, desenho, HDR, saturação ou nitidez exageradas, brilho
+  de plástico, luz de cinema, aspecto de banco de imagem ou de revista.
 - **Âncoras nomeadas**: liste de 3 a 6 elementos fixos que ficam no mesmo lugar (janela, porta, bancada, muro com
   arandelas, portão). É o que segura a geometria: num teste de reforma (antes, depois e decorado), janela, porta, luzes
   e bancada saíram no mesmo pixel nas três imagens, e deu para animar uma por cima da outra.
 - **Várias referências, com papel claro**: imagem 1 é a base; as outras são explicadas no texto ("a imagem 2 é a mesma
-  foto com retângulos vermelhos", "a imagem 3 é o projeto já aprovado desta área").
+  foto com retângulos vermelhos", "a imagem 3 é esta área já aprovada, vista de outro ponto"). Imagem gerada por IA que
+  vai de referência serve só para o desenho (o que é e onde fica): "não copie a aparência dela; textura, nitidez, luz e
+  cores vêm da imagem 1".
 - **Retângulo-guia**: para dizer onde entra um objeto, mande uma cópia da foto com um retângulo vermelho no lugar e
   escreva que o objeto fica só dentro dele e que a imagem final não pode ter retângulo, linha ou contorno vermelho.
 - **Imagem mestre**: numa área fotografada de vários ângulos, gere e aprove primeiro uma foto (a mestre), guarde a
-  aprovada como referência e use-a nas outras vistas ("o mesmo projeto; de outro lado, esquerda e direita se invertem").
-  Camadas seguintes (noite, decorado) são edição do "depois" aprovado, não da foto original.
+  aprovada como referência e use-a nas outras vistas ("o mesmo desenho; de outro lado, esquerda e direita se invertem").
+  Camadas seguintes (noite, decorado) são edição do "depois" aprovado (na skill antes-e-depois, o que está em uso, com
+  a foto real devolvida fora da área do serviço), nunca da foto original nem de outra noite ou decorado.
 - Na skill antes-e-depois, o `prompt.mjs` já monta o texto com essas regras a partir do `projeto.json` e devolve as
   `refs` na ordem e a `saida`: passe esses valores direto para `--refs`, `--prompt` e `--saida`, com `--pasta` = a
   pasta do projeto.
-- Corrigir uma imagem quase boa: edite a própria imagem gerada, dizendo só o que muda e "todo o resto exatamente
-  igual". Salve com nome novo (v2, v3) e mantenha a anterior até aprovar.
+- **Corrigir uma imagem quase boa**: gere de novo a partir da foto base (a imagem 1 de antes), com o texto corrigido
+  inteiro: o que muda, o que fica idêntico e o que evitar. Não edite a imagem gerada: cada passada redesenha a foto
+  inteira outra vez, e a textura piora (a saturação sobe e o céu e as paredes ficam com cara de pintura). Salve com
+  nome novo (v2) e mantenha a anterior até aprovar.
 
 ## Cota e custo
 
@@ -140,8 +174,8 @@ Vale para foto ou quadro parado. Vídeo filmado precisa de IA de vídeo, fora de
 
 ## Sempre
 
-- Imagem gerada é ilustração. Ela não é foto real de lugar, paciente ou cliente, e o material mostra isso ("imagem
-  ilustrativa", "imagens simuladas com IA").
+- Imagem gerada é simulação, mesmo quando parece foto: ela não é foto real de lugar, paciente ou cliente, e o material
+  mostra isso ("imagem ilustrativa", "imagens simuladas com IA").
 - Rosto de pessoa real só com autorização dela.
 - Marca e logo de terceiros ficam fora da imagem e do prompt.
 - O prompt e as imagens de referência vão para a OpenAI pela conta da pessoa: dado sensível de cliente fica de fora

@@ -16,15 +16,35 @@
 // Caminhos relativos de --prompt e --refs: primeiro dentro da --pasta, depois a partir da pasta atual.
 // --saida relativa é sempre dentro da --pasta (é o que o prompt.mjs da skill antes-e-depois devolve).
 //
+// O texto que vai para a IA é o mesmo nos dois modos: a imagem 1 é o alvo da edição, e o prompt vai entre as linhas
+// INÍCIO DO PEDIDO e FIM DO PEDIDO, para seguir fiel e completo (pode ser traduzido, não resumido nem enfeitado). O
+// formato entra no pedido, porque a ferramenta de imagem do Codex não tem opção de tamanho.
+//
 // Modo codex: o Codex roda numa pasta temporária de nome neutro, que recebe só as referências (nos mesmos caminhos
 // relativos à --pasta; as de fora vão para _refs/) e o lugar da saída. Ele não vê o resto do projeto (fotos sem
-// borrão, projeto.json) nem o nome da pasta do cliente. A imagem volta para a --saida; log e resposta ficam em
-// <pasta>/_codex/. Se o Codex salvar com outro nome, vale só imagem nova desta geração (na pasta temporária ou na
-// pasta desta sessão em ~/.codex/generated_images); nada achado, ou mais de uma imagem diferente, é erro.
+// borrão, projeto.json) nem o nome da pasta do cliente. Todas as referências vão em referenced_image_paths, na ordem.
+// A resposta pedida: o caminho salvo na 1ª linha; depois, a linha "PROMPT USADO:" e o texto exato que ele passou ao
+// image_gen, gravado em <pasta>/_codex/<nome>.prompt-usado.txt (campo prompt_usado do JSON). A imagem volta para a
+// --saida; log e resposta ficam em <pasta>/_codex/ (sem resposta gravada, o campo resposta vem null e sai aviso). Se o
+// Codex salvar com outro nome, vale só imagem nova desta geração (na pasta temporária, na pasta desta sessão em
+// ~/.codex/generated_images ou citada na 1ª linha da resposta, nunca um .png citado dentro do prompt); com mais de uma
+// imagem diferente, a 1ª linha da resposta desempata. Nada achado, ou mais de uma sem a 1ª linha apontar uma, é erro.
 // Só biblioteca padrão do Node (>= 22.19). Funciona em Windows e macOS.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import {
+  copyFileSync,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ffmpegBin, ffprobeBin } from "../../antes-e-depois/scripts/lib/projeto.mjs";
@@ -33,6 +53,10 @@ const PROPORCOES = { retrato: [2, 3], paisagem: [3, 2], quadrada: [1, 1] };
 const TAMANHOS = { retrato: "1024x1536", paisagem: "1536x1024", quadrada: "1024x1024" };
 const TOLERANCIA = 0.02; // 2% de folga na proporção
 const TEMPO_MAX_MIN = 20; // Codex costuma levar de 2 a 4 min por imagem
+const INICIO = "INÍCIO DO PEDIDO";
+const FIM = "FIM DO PEDIDO";
+const MARCA = "PROMPT USADO:";
+const RESUMIDO = 0.6; // prompt usado menor que 60% do pedido: o Codex provavelmente resumiu
 
 // ---------- utilidades ----------
 
@@ -293,23 +317,78 @@ function planejarRefs(lista, pasta, saidaRel) {
   return refs;
 }
 
-function textoCodex(prompt, refs, saidaRel, formato) {
-  const partes = [prompt.trim()];
-  const inicio = refs.length
-    ? "Use a ferramenta de geração de imagens para fazer esta edição, usando como referência as imagens listadas abaixo."
-    : "Use a ferramenta de geração de imagens para criar UMA imagem a partir da descrição acima.";
-  partes.push(inicio);
-  if (refs.length) {
+// O texto que vai para a IA, igual nos dois modos: a imagem 1 é o alvo da edição; o pedido vai entre as marcas, fiel
+// e completo; o formato entra no pedido. Modo codex (saidaRel preenchida): as imagens em referenced_image_paths, uma
+// chamada só, onde salvar e a resposta com o caminho e o PROMPT USADO. Modo manual (saidaRel null): as imagens
+// anexadas, sem pedido de resposta.
+function textoParaIA(prompt, nomes, formato, saidaRel) {
+  const codex = !!saidaRel;
+  const n = nomes.length;
+  const partes = [];
+  if (codex) {
     partes.push(
-      `Imagens de referência, todas dentro desta pasta, na ordem (imagem 1, imagem 2...):\n${refs.map((r, i) => `- imagem ${i + 1}: ${r.nome}`).join("\n")}`,
+      n
+        ? "Use a ferramenta de imagem (image_gen) para EDITAR a imagem 1: ela é o alvo da edição (edit target), não uma " +
+            "referência de estilo. " +
+            (n > 1
+              ? `Passe todas as ${n} imagens abaixo em referenced_image_paths, nesta ordem, com a imagem 1 primeiro (o caminho completo de cada arquivo).`
+              : "Passe a imagem abaixo em referenced_image_paths (o caminho completo do arquivo).")
+        : "Use a ferramenta de imagem (image_gen) para criar UMA imagem a partir do pedido abaixo.",
+    );
+    if (n) {
+      partes.push(`Imagens, todas dentro desta pasta, na ordem:\n${nomes.map((r, i) => `- imagem ${i + 1}: ${r}${i === 0 ? " (alvo da edição)" : ""}`).join("\n")}`);
+    }
+    partes.push("Chame o image_gen uma vez só (repita só se a chamada falhar sem gerar imagem) e não gere variações.");
+  } else if (n) {
+    partes.push(
+      n > 1
+        ? `As imagens anexadas, na ordem em que foram anexadas: ${nomes.map((_, i) => `imagem ${i + 1}`).join(", ")}. ` +
+            "A imagem 1 é o alvo da edição: é ela que você edita."
+        : "A imagem anexada é a imagem 1, o alvo da edição: é ela que você edita.",
     );
   }
-  if (formato) partes.push(`Formato: ${formato} ${PROPORCOES[formato].join(":")} (${TAMANHOS[formato]}).`);
+  partes.push(
+    `O texto entre as linhas ${INICIO} e ${FIM} é o pedido para a ferramenta de imagem e vai fiel e completo: pode ser ` +
+      "traduzido para o inglês, mas não resuma, não corte nem junte itens, não mude a ordem e não acrescente adjetivos " +
+      'de estilo (como "high quality", "stunning", "professional" ou "cinematic").',
+  );
+  const pedido = [prompt.trim()];
+  if (formato) pedido.push(`Formato: ${formato} ${PROPORCOES[formato].join(":")} (${TAMANHOS[formato]}).`);
+  partes.push(`${INICIO}\n${pedido.join("\n\n")}\n${FIM}`);
+  if (!codex) {
+    partes.push("Gere uma única imagem.");
+    return partes.join("\n\n");
+  }
   partes.push(
     `Salve o PNG final exatamente em ${saidaRel} (caminho relativo a esta pasta; crie a subpasta se faltar). ` +
-      "Não crie nem altere nenhum outro arquivo. Responda só com o caminho do arquivo salvo.",
+      "Não crie nem altere nenhum outro arquivo.",
+  );
+  partes.push(
+    `Responda assim: na 1ª linha, só o caminho do arquivo salvo. Depois, numa linha que começa com "${MARCA}", o ` +
+      "texto exato que você passou no campo prompt do image_gen, inteiro, sem resumir.",
   );
   return partes.join("\n\n");
+}
+
+// a resposta do Codex: a 1ª linha (o caminho salvo) e o prompt depois da linha "PROMPT USADO:" (sem cercas de código).
+// O caminho da imagem só sai da 1ª linha, para nunca pegar um .png citado dentro do prompt.
+function lerResposta(texto) {
+  const linhas = String(texto || "").replace(/\r\n?/g, "\n").split("\n");
+  const marca = /^[\s>*_#`-]*PROMPT\s+(?:USADO|USED)\s*[*_`]*\s*:/i;
+  const i = linhas.findIndex((l) => marca.test(l));
+  const primeira = (i < 0 ? linhas : linhas.slice(0, i)).map((l) => l.trim()).find(Boolean) || "";
+  if (i < 0) return { primeira, prompt: null };
+  let resto = linhas[i].replace(marca, "");
+  if (!/^\s*```/.test(resto)) resto = resto.replace(/^[\s*_`]+/, "");
+  let corpo = [resto, ...linhas.slice(i + 1)];
+  while (corpo.length && !corpo[0].trim()) corpo.shift();
+  while (corpo.length && !corpo[corpo.length - 1].trim()) corpo.pop();
+  if (corpo.length && /^\s*```/.test(corpo[0])) {
+    corpo.shift();
+    const fecha = corpo.findLastIndex((l) => /^\s*```\s*$/.test(l));
+    if (fecha >= 0) corpo = corpo.slice(0, fecha);
+  }
+  return { primeira, prompt: corpo.join("\n").trim() || null };
 }
 
 function extrairCaminhos(texto) {
@@ -348,15 +427,41 @@ function acharImagemNova(trabalho, refs, resposta, log, desde) {
   return [...porConteudo.values()];
 }
 
+// entre as imagens novas, a que a 1ª linha da resposta aponta (pelo conteúdo; só arquivo da pasta temporária ou de
+// generated_images), ou null
+function daPrimeiraLinha(primeira, trabalho, cands) {
+  const sessoes = join(codexHome(), "generated_images");
+  const hs = new Set();
+  for (const c of extrairCaminhos(primeira)) {
+    const p = acharEntrada(c, trabalho);
+    if (!existsSync(p) || !(dentro(trabalho, p) || dentro(sessoes, p))) continue;
+    try {
+      hs.add(hash(p));
+    } catch {
+      // sumiu no meio: ignora
+    }
+  }
+  const achadas = cands.filter((c) => {
+    try {
+      return hs.has(hash(c));
+    } catch {
+      return false;
+    }
+  });
+  return achadas.length === 1 ? achadas[0] : null;
+}
+
 async function modoCodex(a, base) {
   const { pasta, promptArq, saida, saidaRel, refsLista, formato } = base;
   const simular = !!a["dry-run"];
   const refs = planejarRefs(refsLista, pasta, saidaRel);
-  const texto = textoCodex(readFileSync(promptArq, "utf8"), refs, saidaRel, formato);
+  const pedido = readFileSync(promptArq, "utf8").trim();
+  const texto = textoParaIA(pedido, refs.map((r) => r.nome), formato, saidaRel);
 
   const nome = basename(saida, extname(saida));
   const pastaLog = join(pasta, "_codex");
   const resposta = join(pastaLog, `${nome}.resposta.txt`);
+  const promptUsado = join(pastaLog, `${nome}.prompt-usado.txt`);
   const log = join(pastaLog, `${nome}.log`);
 
   const cx = acharCodex();
@@ -388,10 +493,15 @@ async function modoCodex(a, base) {
       refs: refs.map((r) => r.nome),
       saida: saidaRel,
       resposta: relDe(pasta, resposta),
+      prompt_usado: relDe(pasta, promptUsado),
       log: relDe(pasta, log),
       texto,
     };
     console.log(`Comando (não executado, --dry-run):\n  ${mostrado}\n\nTexto enviado ao Codex:\n${"-".repeat(60)}\n${texto}\n${"-".repeat(60)}`);
+    console.log(
+      `A resposta do Codex fica em ${relDe(pasta, resposta)}; o texto depois de "${MARCA}" (o prompt que ele passou ao ` +
+        `gerador) fica em ${relDe(pasta, promptUsado)}.\n`,
+    );
     if (!ver.instalado) aviso("Codex não encontrado neste computador: para gerar de verdade, use o modo manual ou instale o Codex.");
     else if (!ver.logado) aviso("Codex instalado mas não logado: a pessoa precisa rodar 'codex login' no terminal dela.");
     else if (ver.image_generation === false) aviso("o recurso image_generation está desligado: 'codex features enable image_generation'.");
@@ -426,6 +536,7 @@ async function modoCodex(a, base) {
     if (existsSync(saida)) renameSync(saida, anterior);
     else rmSync(anterior, { force: true });
     rmSync(resposta, { force: true });
+    rmSync(promptUsado, { force: true });
     const inicio = Date.now();
     info(`Gerando ${saidaRel} pelo Codex (costuma levar de 2 a 4 minutos)...`);
 
@@ -456,16 +567,40 @@ async function modoCodex(a, base) {
     const respTxt = existsSync(respostaTmp) ? readFileSync(respostaTmp, "utf8") : "";
     const logTxt = existsSync(log) ? readFileSync(log, "utf8") : "";
 
-    // salvou no lugar pedido? senão, só imagem nova desta geração
+    // o prompt que o Codex passou ao gerador (depois de "PROMPT USADO:"), para conferir se o pedido chegou inteiro
+    const lida = lerResposta(respTxt);
+    let proporcao = null;
+    if (lida.prompt) {
+      writeFileSync(promptUsado, `${lida.prompt}\n`, "utf8");
+      proporcao = Math.round((lida.prompt.length / Math.max(1, pedido.length)) * 100) / 100;
+      info(`Prompt que o Codex passou ao gerador: ${relDe(pasta, promptUsado)}.`);
+      if (proporcao < RESUMIDO) {
+        aviso(
+          `o prompt usado tem ${Math.round(proporcao * 100)}% do tamanho do pedido: o Codex pode ter resumido. Compare ` +
+            `${relDe(pasta, promptUsado)} com ${relDe(pasta, promptArq)}.`,
+        );
+      }
+    } else if (respTxt.trim()) {
+      aviso(`o Codex não devolveu o "${MARCA}" (veja ${relDe(pasta, resposta)}): não dá para conferir o que chegou ao gerador.`);
+    }
+
+    // salvou no lugar pedido? senão, só imagem nova desta geração (da resposta, só a 1ª linha)
     let origemFinal = null;
     let problema = null;
     if (existsSync(saidaTmp) && statSync(saidaTmp).size > 0) {
       origemFinal = saidaTmp;
     } else {
-      const cands = acharImagemNova(trabalho, refs, respTxt, logTxt, inicio - 1000);
+      const cands = acharImagemNova(trabalho, refs, lida.primeira, logTxt, inicio - 1000);
+      const citada = cands.length > 1 ? daPrimeiraLinha(lida.primeira, trabalho, cands) : null;
       if (cands.length === 1) {
         origemFinal = cands[0];
         aviso(`o Codex não salvou no lugar pedido; usei a imagem nova desta geração (${basename(cands[0])}).`);
+      } else if (citada) {
+        origemFinal = citada;
+        aviso(
+          `o Codex não salvou no lugar pedido e deixou ${cands.length} imagens diferentes; usei a que a 1ª linha da resposta ` +
+            `aponta (${basename(citada)}). Olhe a imagem antes de seguir.`,
+        );
       } else if (cands.length > 1) {
         problema = `o Codex não salvou no lugar pedido e deixou ${cands.length} imagens diferentes, sem dizer qual é a certa`;
       }
@@ -481,10 +616,20 @@ async function modoCodex(a, base) {
       );
     }
     copyFileSync(origemFinal, saida);
+    if (!respTxt.trim()) {
+      aviso(`o Codex não gravou a resposta (ou ela veio vazia): sem o "${MARCA}", não dá para conferir o que chegou ao gerador.`);
+    }
     const c = conferir(saida, formato);
     console.log(linhaConferencia(c));
     if (existsSync(anterior)) info(`A versão anterior ficou guardada em ${relDe(pasta, anterior)}.`);
-    const extra = { resposta: relDe(pasta, resposta), log: relDe(pasta, log), anterior: existsSync(anterior) ? relDe(pasta, anterior) : null, codigo_codex: codigo };
+    const extra = {
+      resposta: existsSync(resposta) ? relDe(pasta, resposta) : null,
+      prompt_usado: existsSync(promptUsado) ? relDe(pasta, promptUsado) : null,
+      prompt_usado_proporcao: proporcao,
+      log: relDe(pasta, log),
+      anterior: existsSync(anterior) ? relDe(pasta, anterior) : null,
+      codigo_codex: codigo,
+    };
     console.log(JSON.stringify({ status: c.status, modo: "codex", segundos, saida: saidaRel, ...c, ...extra }, null, 2));
     if (c.status === "erro") process.exitCode = 1;
   } finally {
@@ -501,14 +646,8 @@ function modoManual(a, base) {
     if (!existsSync(p)) throw new Error(`Imagem de referência não encontrada: ${r}`);
     return p;
   });
-  const prompt = readFileSync(promptArq, "utf8").trim();
-  const partes = [prompt];
-  if (refs.length) {
-    partes.push(`As imagens anexadas, na ordem em que foram anexadas, são: ${refs.map((_, i) => `imagem ${i + 1}`).join(", ")}.`);
-  }
-  if (formato) partes.push(`Formato: ${formato} ${PROPORCOES[formato].join(":")} (${TAMANHOS[formato]}).`);
-  partes.push("Gere uma única imagem.");
-  const texto = partes.join("\n\n");
+  // o mesmo texto do modo codex, sem as partes do Codex (referenced_image_paths, onde salvar, PROMPT USADO)
+  const texto = textoParaIA(readFileSync(promptArq, "utf8"), refs, formato, null);
 
   const passos = [];
   passos.push("Abra o ChatGPT no navegador (chatgpt.com), numa conversa nova. Serve outra plataforma de imagem, se preferir.");

@@ -4,7 +4,7 @@
 // Texto: filtro drawtext com assets/fonts/PermanentMarker-Regular.ttf. O ffmpeg roda com a pasta de trabalho
 // na pasta da fonte e o caminho dela fica relativo no filtro, o que evita o ':' de 'C:' no Windows.
 // Por isso todo caminho de arquivo passado ao ffmpeg aqui é absoluto. Sem drawtext, as imagens saem sem texto.
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { SKILL_DIR, ffmpegBin, ffprobeBin, garantirPasta, rodar } from "./projeto.mjs";
@@ -115,6 +115,132 @@ export function dimensoes(arq, { exif = false } = {}) {
 // proporção 2:3 (retrato), com tolerância relativa
 export function ehDoisTres({ w, h }, tol = 0.01) {
   return Math.abs(w / h / (2 / 3) - 1) <= tol;
+}
+
+// Foto que parece ter passado por app de mensagem (WhatsApp, Telegram): lado maior abaixo de 2000 px ou, em JPEG, menos
+// de 0,15 byte por pixel. Calibrado com fotos reais que vieram pelo WhatsApp: 1200x1600 e 280 a 440 KB (0,15 a 0,23 byte
+// por pixel), que já caem pelo lado maior; o limite de bytes pega a foto grande muito comprimida. O original de celular
+// tem 3000 px ou mais no lado maior. `dims` = { w, h } já medidos. Devolve o sinal ("1200x1600") ou null.
+export const LADO_ORIGINAL_MIN = 2000;
+export const BYTES_POR_PIXEL_MIN = 0.15;
+export function sinalDeCompressao(arq, { w, h }) {
+  const sinais = [];
+  if (Math.max(w, h) < LADO_ORIGINAL_MIN) sinais.push(`${w}x${h}`);
+  if (/\.jpe?g$/i.test(arq) && w > 0 && h > 0) {
+    let bpp = null;
+    try {
+      bpp = statSync(arq).size / (w * h);
+    } catch {
+      bpp = null;
+    }
+    // três casas: com duas, 0,146 aparecia como "0,15", o próprio limite, e o aviso parecia sem motivo
+    if (bpp !== null && bpp < BYTES_POR_PIXEL_MIN) sinais.push(`${bpp.toFixed(3).replace(".", ",")} byte por pixel`);
+  }
+  return sinais.length ? sinais.join(", ") : null;
+}
+
+// aviso único para as fotos comprimidas (lista de { nome, sinal }), ou null; só aviso, nunca bloqueia
+export function avisoComprimidas(lista) {
+  if (!lista.length) return null;
+  const varias = lista.length > 1;
+  return (
+    `${lista.map((x) => `${x.nome} (${x.sinal})`).join(", ")} ${varias ? "parecem" : "parece"} ter passado por app de mensagem ` +
+    "(WhatsApp, Telegram), que reduz e comprime a foto. Peça o arquivo original: no Google Fotos, Baixar; no WhatsApp, mandar " +
+    `a foto como Documento. Dá para seguir com ${varias ? "estas" : "esta"}, mas a IA inventa a textura que falta e o depois ` +
+    "tende a sair com cara de desenho."
+  );
+}
+
+// Pixels em RGB de 8 bits (rawvideo rgb24), para o compor.mjs. Sem giro EXIF: preparadas e geradas não têm a tag.
+export function lerRgb(arq) {
+  const { w, h } = dimensoes(arq);
+  const r = spawnSync(
+    ffmpegBin(),
+    ["-hide_banner", "-loglevel", "error", "-nostdin", "-i", resolve(arq), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"],
+    { maxBuffer: w * h * 3 + (1 << 20), windowsHide: true },
+  );
+  if (r.error || r.status !== 0 || !r.stdout || r.stdout.length !== w * h * 3) {
+    const fim = r.error ? r.error.message : String(r.stderr || "").trim().split("\n").slice(-6).join("\n");
+    throw new Error(`Não consegui ler os pixels de ${arq}.${fim ? `\n${fim}` : ""}`);
+  }
+  return { w, h, dados: r.stdout };
+}
+
+// Grava RGB de 8 bits (Buffer w*h*3) em PNG (sem perda) ou JPEG (.jpg, qualidade alta, cor sem subamostragem).
+// `textos` = [{ texto, x, y, tamanho, cor }] escritos com a fonte da skill (sem drawtext, sai sem eles, com aviso).
+export function gravarRgb(dados, w, h, arq, { textos = [] } = {}) {
+  const jpg = /\.jpe?g$/i.test(arq);
+  const escrever = textos.length > 0 && textoDisponivel();
+  if (textos.length && !escrever) avisarSemTexto();
+  const filtros = escrever ? textos.map((t) => textoFiltro(t.texto, { x: t.x, y: t.y, tamanho: t.tamanho || 24, cor: t.cor || "white" })) : [];
+  filtros.push(jpg ? "format=yuvj444p" : "format=rgb24");
+  garantirPasta(dirname(resolve(arq)));
+  const r = spawnSync(
+    ffmpegBin(),
+    ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${w}x${h}`, "-i", "pipe:0",
+      "-vf", filtros.join(","), ...(jpg ? JPG : ["-frames:v", "1", "-update", "1"]), resolve(arq)],
+    { input: dados, cwd: escrever ? FONTE_DIR : undefined, maxBuffer: 16 * 1024 * 1024, windowsHide: true },
+  );
+  if (r.error || r.status !== 0) {
+    const fim = r.error ? r.error.message : String(r.stderr || "").trim().split("\n").slice(-6).join("\n");
+    throw new Error(`Não consegui gravar ${arq}.${fim ? `\n${fim}` : ""}`);
+  }
+  return arq;
+}
+
+// Mosaico de recortes em tamanho real ou ampliados, para comparar textura. `linhas` = [[item, ...], ...];
+// item = { arquivo, recorte: [x, y, l, a] (px da imagem levada a `base`), escala: 1 ou 2, rotulo }. Toda imagem é levada a
+// `base` (padrão 1024x1536) antes do recorte, para as coordenadas valerem igual no antes e na camada; a ampliação é
+// por vizinho mais próximo (mostra o pixel como ele é). Recorte mais estreito que o rótulo ganha espaço em volta (o
+// quadro fica no meio), para os rótulos não se sobreporem. Grava `saida` (JPEG) e devolve [saida].
+export function mosaico(linhas, saida, { base = [1024, 1536], gap = 12, rotuloH = 34, tamanho = 20, fundo = "0x1d1b19" } = {}) {
+  const texto = textoDisponivel();
+  if (!texto && linhas.some((l) => l.some((it) => it.rotulo))) avisarSemTexto();
+  const rh = texto ? rotuloH : 0;
+  // largura do rótulo com folga (a fonte da skill tem uns 0,6 do tamanho por letra, mais a borda)
+  const larguraRotulo = (s) => (texto && s ? Math.ceil(String(s).length * tamanho * 0.62) + 8 : 0);
+  const pos = [];
+  let y = gap, largura = 0;
+  for (const linha of linhas) {
+    let x = gap, alt = 0;
+    for (const it of linha) {
+      const e = it.escala || 1;
+      const tw = Math.round(it.recorte[2] * e), th = Math.round(it.recorte[3] * e);
+      const esp = Math.max(tw, larguraRotulo(it.rotulo));
+      pos.push({ it, x: x + Math.floor((esp - tw) / 2), y, tw, th, cx: Math.round(x + esp / 2), arq: resolve(it.arquivo) });
+      x += esp + gap;
+      alt = Math.max(alt, th);
+    }
+    largura = Math.max(largura, x);
+    y += alt + rh + gap;
+  }
+  const W = largura + (largura % 2), H = y + (y % 2);
+  const arquivos = [...new Set(pos.map((q) => q.arq))];
+  const grafo = [`color=c=${fundo}:s=${W}x${H}:d=1,format=yuv444p[c0]`];
+  const saidas = new Map();
+  arquivos.forEach((a, k) => {
+    const nomes = pos.filter((q) => q.arq === a).map((_, j) => `[e${k}_${j}]`);
+    saidas.set(a, nomes);
+    const prep = `[${k}:v]scale=${base[0]}:${base[1]}:flags=lanczos,setsar=1,format=yuv444p`;
+    grafo.push(nomes.length > 1 ? `${prep},split=${nomes.length}${nomes.join("")}` : `${prep}${nomes[0]}`);
+  });
+  const usados = new Map();
+  const escritos = [];
+  pos.forEach((q, n) => {
+    const j = usados.get(q.arq) || 0;
+    usados.set(q.arq, j + 1);
+    const [rx, ry, rl, ra] = q.it.recorte.map((v) => Math.round(v));
+    const amplia = (q.it.escala || 1) > 1 ? `,scale=${q.tw}:${q.th}:flags=neighbor` : "";
+    grafo.push(`${saidas.get(q.arq)[j]}crop=${rl}:${ra}:${rx}:${ry}${amplia}[t${n}]`);
+    grafo.push(`[c${n}][t${n}]overlay=${q.x}:${q.y}:format=yuv444[c${n + 1}]`);
+    if (texto && q.it.rotulo) {
+      escritos.push(textoFiltro(q.it.rotulo, { x: `${q.cx}-text_w/2`, y: q.y + q.th + Math.round((rh - tamanho) / 2), tamanho }));
+    }
+  });
+  grafo.push(`[c${pos.length}]${escritos.length ? `${escritos.join(",")},` : ""}format=yuvj444p[saida]`);
+  garantirPasta(dirname(saida));
+  ff([...arquivos.flatMap((a) => ["-i", a]), "-filter_complex", grafo.join(";"), "-map", "[saida]", ...JPG, resolve(saida)], { texto: escritos.length > 0 });
+  return [saida];
 }
 
 // Folha de contato. `linhas` = [[item, ...], ...]; item = { arquivo, rotulo, entrada, textos, dims, orientar }:

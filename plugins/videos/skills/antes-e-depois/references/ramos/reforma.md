@@ -263,6 +263,9 @@ Regras:
 - Metais com acabamento e cor (preto fosco, inox escovado, cromado, dourado escovado), todos da mesma família.
 - Iluminação de dia aparece **apagada ou discreta**; não descreva lâmpada acesa em foto de dia, a não ser fita de LED
   sob armário que o cliente quer ver.
+- Textura de obra real: o que não muda continua com a textura da foto (o prompt pede isso), e o acabamento novo tem
+  rejunte visível, veio, pequenas variações de tom e de brilho entre as peças, pintura fosca que deixa ver as ondulações
+  da parede. Nada de superfície lisa e perfeita de render.
 - Se o cômodo está vazio e vai ter a camada `decor`, termine o `muda` com "o cômodo continua sem móveis". Os móveis
   ficam para a camada de decoração (seção 6).
 - Nada de marca comercial de revestimento ou metal no prompt.
@@ -275,16 +278,17 @@ Regras:
 |---|---|
 | `ramo` | `"reforma"` (o pacote visual é o mesmo) |
 | `regiao` | cidade e o tipo de imóvel: "Curitiba/PR, apartamento dos anos 1980, inverno frio e úmido" (clima úmido pesa em mofo e no material) |
-| `estilo` | estilo e paleta: "claro e aconchegante, madeira clara e preto" |
+| `estilo` | materiais e cores (no prompt, "Materiais e cores"): "branco quente, madeira clara e preto fosco"; sem adjetivo de catálogo ("aconchegante", "luxuoso", "de revista") |
 | `area` | uma área por cômodo (`sala`, `cozinha`, `banheiro`...) com `rotulo` em maiúsculas: `SALA`, `COZINHA` |
 | `area.pedido` | o que o cliente pediu, com as palavras e o limite dele ("" se nada) |
 | `area.proposta` | o que nós propomos, em uma linha |
 | `foto.muda` | descrição dos acabamentos (seção 5) |
 | `foto.remove` | o que sai: manchas de umidade, fiação aparente, lâmpada no fio, luminária fluorescente, entulho, caixas, roupa, produtos de limpeza, azulejo quebrado |
 | `foto.ancoras` | de 3 a 6 elementos fixos, com posição e tamanho (abaixo) |
+| `foto.na_sombra` (opcional, lido pelo `prompt.mjs`) | o que está na sombra na foto e continua na sombra (a IA tende a clarear): "a parede do fundo, longe da janela", "o canto atrás da porta" |
 | `foto.guias` | retângulos para objeto pedido em lugar exato (armário, nicho, painel) |
 | `foto.camadas` | `["depois"]` ou `["depois", "decor"]` |
-| `foto.decoracao` (opcional, lido pelo `prompt.mjs`) | móveis e objetos da camada decor: "sofá de linho cinza-claro de três lugares encostado na parede da direita, tapete bege, mesa de centro redonda de madeira clara, cortina de linho branco, planta grande no canto da janela" |
+| `foto.decoracao` (opcional, lido pelo `prompt.mjs`) | móveis e objetos de uso real da camada decor: "sofá de linho cinza-claro de três lugares encostado na parede da direita, com almofadas um pouco amassadas e uma manta no braço, tapete bege, mesa de centro redonda de madeira clara com um livro, cortina de linho branco, planta grande no canto da janela" |
 
 ### `ancoras` típicas de interior
 
@@ -300,10 +304,13 @@ com o ar-condicionado no alto à direita").
 
 ### Camadas
 
-- **`depois`**: sempre. Edição da foto preparada com os acabamentos novos e a geometria igual.
-- **`decor`**: a mesma imagem do `depois` aprovado, agora com móveis e decoração. Use **quando o cômodo está vazio**
-  (imóvel para vender, alugar, recém-comprado, ou cômodo esvaziado para a obra). Não muda parede, piso, janela nem luz;
-  só entram móveis e objetos soltos, sem tapar porta e janela. Gere a decor só depois de aprovar o `depois`.
+- **`depois`**: sempre. Edição da foto preparada com os acabamentos novos e a geometria igual; o que não muda continua
+  com a textura da foto.
+- **`decor`**: a mesma imagem do `depois` aprovado (o que está em uso, com a composição), agora com móveis e decoração.
+  Use **quando o cômodo está vazio** (imóvel para vender, alugar, recém-comprado, ou cômodo esvaziado para a obra). Não
+  muda parede, piso, janela nem luz; só entram móveis e objetos soltos, sem tapar porta e janela. Móveis de uso real,
+  como numa casa onde alguém mora (tecido que amassa, almofada fora do lugar, poucos objetos), nunca catálogo nem
+  render de decoração. Gere a decor só depois de aprovar o `depois`.
 - Cômodo já mobiliado na foto: sem `decor`. Os móveis que ficam entram em `ancoras`; os que saem, em `remove`.
 - Em geral, **uma** cena com decor (a sala, quase sempre): ela alonga a cena em cerca de 2,4 s. Boa escolha para a
   1ª cena ou para o fundo do final (`final.fundo` com `camada: "decor"`).

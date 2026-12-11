@@ -7,19 +7,28 @@
 // Obra pronta (foto com 'depois_original'): faz o mesmo com a foto real do depois, com 'recorte_depois' e
 // 'borrar_depois', e grava preparadas/<id>-depois.jpg (é o depois do vídeo e da entrega; não se gera com IA).
 // Foto de celular guardada deitada com a tag de orientação sai em pé, mesmo com FFmpeg antigo.
+// Avisa (sem parar) quando a foto parece ter passado por app de mensagem: lado maior abaixo de 2000 px ou JPEG com
+// poucos bytes por pixel. Aí vale pedir o arquivo original.
 //
 // Com --video: para cada foto e camada gera video/assets/fotos/<id>-<camada>.jpg em 1080x1920
 // (scale=-2:1920,crop=1080:1920): o antes (e o depois real) a partir de preparadas/ e as demais camadas a partir
-// de geradas/. Avisa quando uma imagem falta ou não é 2:3. Não apaga nada.
+// da imagem em uso de geradas/ (o composto do compor.mjs, quando houver; senão a imagem da IA). Avisa quando uma
+// imagem falta, não é 2:3 ou tem composto velho. Não apaga nada.
 //
 // Uso:
 //   node preparar_fotos.mjs <projeto> [--foto <id>]
 //   node preparar_fotos.mjs <projeto> --video [--foto <id>]
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { FH, FW, H, W, acharFoto, arquivo, arquivoVideo, camadas, carregarProjeto, depoisReal, fotos, garantirPasta } from "./lib/projeto.mjs";
+import {
+  FH, FW, H, W, acharFoto, arquivo, arquivoFinal, arquivoVideo, avisoCompostoVelho, camadas, carregarProjeto, depoisReal, fotos,
+  garantirPasta,
+} from "./lib/projeto.mjs";
 import { aviso, executar, lerArgs, rel } from "./lib/cli.mjs";
-import { JPG, dimensoes, ehDoisTres, ff, filtroOrientacao } from "./lib/imagem.mjs";
+import { JPG, avisoComprimidas, dimensoes, ehDoisTres, ff, filtroOrientacao, sinalDeCompressao } from "./lib/imagem.mjs";
+
+// fotos de chegada que parecem comprimidas por app de mensagem (um aviso só, no fim)
+const comprimidas = [];
 
 const ehRet = (v) => Array.isArray(v) && v.length === 4 && v.every((n) => typeof n === "number" && Number.isFinite(n));
 
@@ -76,6 +85,8 @@ function prepararImagem(p, foto, { campoOriginal, campoRecorte, campoBorrar, des
   const orig = join(p.raiz, original);
   if (!existsSync(orig)) throw new Error(`Não achei ${original} (foto '${foto.id}', campo '${campoOriginal}').`);
   const d = dimensoes(orig, { exif: true });
+  const sinal = sinalDeCompressao(orig, d);
+  if (sinal) comprimidas.push({ nome: original, sinal });
   const rc = calcularRecorte(foto, campoRecorte, d.w, d.h);
   if (rc.w < FW * 0.75) aviso(`foto '${nome}': o recorte tem só ${rc.w}x${rc.h} px; ao ampliar para 1024x1536 a foto perde nitidez.`);
   const rets = retangulosBorrao(foto, campoBorrar);
@@ -109,9 +120,12 @@ function preparar(p, foto) {
   }
 }
 
-// imagem 2:3 -> 1080x1920 do vídeo (recorte central); outra proporção cobre a tela e recorta no centro
+// imagem 2:3 -> 1080x1920 do vídeo (recorte central); outra proporção cobre a tela e recorta no centro.
+// A origem é a imagem em uso (arquivoFinal): o composto, quando houver.
 function paraVideo(p, foto, camada) {
-  const origem = arquivo(p, foto.id, camada);
+  const velho = avisoCompostoVelho(p, foto.id, camada);
+  if (velho) aviso(velho);
+  const origem = arquivoFinal(p, foto.id, camada);
   const destino = arquivoVideo(p, foto.id, camada);
   if (!existsSync(origem)) {
     if (camada === "antes" || (camada === "depois" && depoisReal(foto))) aviso(`falta ${rel(p.raiz, origem)}: rode preparar_fotos.mjs sem --video primeiro.`);
@@ -129,7 +143,7 @@ function paraVideo(p, foto, camada) {
   }
   garantirPasta(dirname(destino));
   ff(["-i", origem, "-vf", `${filtro},setsar=1,format=yuvj420p`, ...JPG, destino]);
-  return true;
+  return origem !== arquivo(p, foto.id, camada) ? "composto" : true;
 }
 
 executar(async () => {
@@ -138,16 +152,23 @@ executar(async () => {
   const p = carregarProjeto(a._[0]);
   const lista = a.foto ? [acharFoto(p, a.foto)] : fotos(p);
   if (a.video) {
-    let feitas = 0, faltas = 0;
+    let feitas = 0, faltas = 0, compostas = 0;
     for (const { foto } of lista) {
       for (const c of camadas(foto)) {
-        if (paraVideo(p, foto, c)) feitas++;
+        const r = paraVideo(p, foto, c);
+        if (r) feitas++;
         else faltas++;
+        if (r === "composto") compostas++;
       }
     }
-    console.log(`Imagens do vídeo (1080x1920): ${feitas} gravadas em video/assets/fotos/${faltas ? `, ${faltas} faltando` : ""}.`);
+    console.log(
+      `Imagens do vídeo (1080x1920): ${feitas} gravadas em video/assets/fotos/${compostas ? ` (${compostas} do composto)` : ""}` +
+        `${faltas ? `, ${faltas} faltando` : ""}.`,
+    );
     return;
   }
   for (const { foto } of lista) preparar(p, foto);
+  const msg = avisoComprimidas(comprimidas);
+  if (msg) aviso(msg);
   console.log("Confira o recorte e os borrões: node conferir.mjs <projeto> preparadas");
 });

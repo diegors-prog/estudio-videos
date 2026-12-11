@@ -26,7 +26,8 @@ as fotos, o que propor, cuidados técnicos e como passar a proposta para o proje
 `references/ramos/novo-ramo.md` primeiro (ele grava o arquivo novo na pasta de trabalho, que sobrevive às atualizações
 do plugin).
 
-- `references/metodo-imagem.md`: por que as imagens saem fiéis à foto e o modelo de prompt. Leia antes do passo 2.
+- `references/metodo-imagem.md`: por que as imagens saem fiéis à foto, a composição que devolve a foto real fora da
+  área da obra e o modelo de prompt. Leia antes do passo 2.
 - `references/cenas-e-tempos.md`: o que o build entende em `cena` e `final`, coordenadas e área segura. Passo 6 e
   sempre que o build avisar.
 - `references/render-e-verificacao.md`: check, snapshot, preview, render, medir e envio ao celular. Passos 7 a 11.
@@ -56,8 +57,11 @@ Pergunte, se o pedido não disser: "a obra já foi feita e você tem as fotos de
 ## Regras que não se negociam
 
 - **Local confirmado antes de gerar**: objeto pedido em lugar exato só é gerado depois do ok explícito na folha de guias.
-- **Mesmo projeto em todas as vistas do mesmo lugar**: a mestre aprovada vai de referência para as outras vistas, e as
-  vistas são comparadas lado a lado antes do vídeo.
+- **Foto real fora da área da obra**: cada depois e cada decor gerados passam pelo `compor.mjs` antes de a pessoa ver,
+  e é o composto que ela aprova. Corrigir é gerar de novo a partir da preparada; editar a imagem gerada é o último
+  recurso.
+- **Mesmo projeto em todas as vistas do mesmo lugar**: a mestre aprovada vai de referência (só do desenho) para as
+  outras vistas, e as vistas são comparadas lado a lado antes do vídeo.
 - **Aviso honesto no final do vídeo e no REVIEW.md**: "imagens simuladas com IA a partir das fotos" na proposta;
   "fotos reais do antes e do depois" na obra pronta (o que for simulado, diga que é). O build recusa sem `final.aviso`
   e avisa quando o texto não combina com a origem das imagens.
@@ -75,22 +79,26 @@ Ao longo do trabalho, anote em `<projeto>/conferencia/notas-review.md` o que foi
 motivo), a decisão sobre a trilha e o que o arquivo do ramo manda dizer no REVIEW.md (recomendações e limites): o
 REVIEW.md só nasce no passo 12, e o `entregar.mjs` leva essas notas para ele.
 
-1. **Briefing e mapa de áreas.** Peça as fotos como arquivos numa pasta (baixadas do WhatsApp Web ou do Google Fotos,
-   ou passadas do celular por cabo) e o caminho dela: foto colada no chat não vira arquivo que os scripts leiam. O
-   projeto fica numa subpasta com um nome curto dentro da pasta de trabalho
+1. **Briefing e mapa de áreas.** Peça as fotos **originais** como arquivos numa pasta, e o caminho dela: no Google
+   Fotos, Baixar; no WhatsApp, mandar como Documento (a foto mandada como foto chega comprimida, e baixá-la pelo
+   WhatsApp Web não desfaz isso); ou passadas do celular por cabo. Foto colada no chat não vira arquivo que os scripts
+   leiam. O projeto fica numa subpasta com um nome curto dentro da pasta de trabalho
    (`node "<pasta da skill>/../preparar/scripts/pasta_trabalho.mjs"` mostra qual é; sem nenhuma guardada, pergunte e
    guarde com `--definir "<pasta>"`). Crie:
    `node "<pasta da skill>/scripts/novo_projeto.mjs" "<projeto>" --ramo <ramo> --titulo "<título>" --fotos "<pasta ou arquivos>"`
    (obra pronta: `--obra`; ramo sem pacote visual próprio: `--pacote <pacote>`, pela tabela do `novo-ramo.md`). Ele
-   renumera as fotos (foto1..N) e mostra de qual arquivo veio cada uma.
+   renumera as fotos (foto1..N) e mostra de qual arquivo veio cada uma. Foto que parece ter passado por app de
+   mensagem (lado maior abaixo de 2000 px, ou JPEG muito comprimido) sai com a nota "comprimida" e um aviso no fim:
+   peça o original, porque a IA inventa a textura que falta e o depois sai com cara de desenho. Sem o original, siga
+   com a que tem e anote em `conferencia/notas-review.md`.
    Olhe `conferencia/fotos.jpg` (Read) e reescreva o projeto.json: uma área por lugar, com as fotos do mesmo lugar
    juntas e a `mestre` (a vista que mostra mais); em cada área, `rotulo` em caixa alta e curto (no tamanho padrão cabem
    uns 10 caracteres), `pedido` (o que o cliente pediu, com as palavras e o limite dele, ou "") separado de `proposta`
-   (o que nós propomos, no estilo da casa; na obra pronta, o que foi feito); `regiao` (cidade e clima), `estilo` e
-   `modo` (`entrega` para o cliente, `anuncio` para divulgação). Ramo com nome sem acento (`iluminacao`): ponha
-   `ramo_nome` com o nome escrito certo ("iluminação"), que é o que vai para o prompt. Das perguntas do arquivo do
-   ramo, faça só as que as fotos não respondem, no máximo 3 por mensagem, mesmo que o arquivo do ramo liste mais; o que
-   ficar sem resposta usa o padrão do ramo e vai para `conferencia/notas-review.md`.
+   (o que nós propomos, no estilo da casa; na obra pronta, o que foi feito); `regiao` (cidade e clima), `estilo`
+   (materiais e cores) e `modo` (`entrega` para o cliente, `anuncio` para divulgação). Ramo com nome sem acento
+   (`iluminacao`): ponha `ramo_nome` com o nome escrito certo ("iluminação"), que é o que vai para o prompt. Das
+   perguntas do arquivo do ramo, faça só as que as fotos não respondem, no máximo 3 por mensagem, mesmo que o arquivo
+   do ramo liste mais; o que ficar sem resposta usa o padrão do ramo e vai para `conferencia/notas-review.md`.
    *Concluído quando* toda foto está numa área, cada área tem `pedido` e `proposta`, `regiao` e `estilo` estão
    preenchidos e a pessoa confirmou a lista de áreas e o que é pedido e o que é proposta.
 
@@ -110,29 +118,49 @@ REVIEW.md só nasce no passo 12, e o `entregar.mjs` leva essas notas para ele.
 
 4. **Imagem mestre de cada área.** Escolha o modo de imagem uma vez por conversa, pelo passo 0 da skill `gerar-imagem`
    (Codex na conta da pessoa ou manual), e siga a skill para gerar. Diga quantas imagens o projeto deve gastar e espere
-   o ok. Na foto mestre, preencha `ancoras`, `muda` e `remove` (método e arquivo do ramo); gere primeiro a área onde o
-   objeto pedido aparece mais de perto. Para cada imagem:
+   o ok. Na foto mestre, preencha `ancoras`, `muda` e `remove` (método e arquivo do ramo) e, se parte da foto está na
+   sombra, `na_sombra` (muro ou parede na sombra, que a IA tende a pôr ao sol); gere primeiro a área onde o objeto
+   pedido aparece mais de perto. Para cada imagem:
    ```
    node "<pasta da skill>/scripts/prompt.mjs" "<projeto>" <foto>
    node "<pasta da skill>/../gerar-imagem/scripts/gerar.mjs" --modo <codex|manual> --pasta "<projeto>" --prompt <prompt> --saida <saida> --refs <ref 1> --refs <ref 2> --formato retrato
+   node "<pasta da skill>/scripts/compor.mjs" "<projeto>" <foto>
    ```
-   `<prompt>`, `<saida>` e as refs, na ordem, vêm do JSON que o prompt.mjs imprime. No modo Codex, rode em segundo
-   plano, de 2 a 3 imagens ao mesmo tempo no máximo. Olhe a imagem (Read) ao lado da preparada: âncoras no lugar,
-   objeto pedido só dentro da guia, plantas e materiais da região, nada de texto, pessoas ou contorno vermelho. Gere de
-   novo o que falhar, mostre a boa à pessoa e, aprovada, copie para `referencias/<area>.png`.
-   *Concluído quando* a mestre de cada área foi aprovada pela pessoa e está em `referencias/<area>.png`.
+   `<prompt>`, `<saida>` e as refs, na ordem, vêm do JSON que o prompt.mjs imprime. No modo Codex, rode o gerar.mjs em
+   segundo plano, de 2 a 3 imagens ao mesmo tempo no máximo, e leia o `_codex/<foto>-depois.prompt-usado.txt` (o texto
+   que o Codex diz ter passado ao gerador; se faltou a 1ª linha, o "Fica idêntico" ou o "Evite", diga isso ao mostrar
+   a imagem).
+   O compor.mjs roda uma imagem por vez (uns 30 s, sem gastar cota) e devolve a foto real fora da área da obra
+   (`references/metodo-imagem.md`, seção 8): olhe (Read) a folha `conferencia/composicao-<foto>-depois.jpg` e o recorte
+   `-borda.jpg` e, se a folha pedir, ajuste `composicao` no projeto.json e componha de novo. As zonas (`limitar`,
+   `excluir`) se marcam ou se ajustam depois de ver a imagem da IA: ela põe as coisas onde quer, e a borda da zona corta
+   o que passar dela. Com o aviso "a mudança da IA passa da borda da zona", olhe o trecho amarelo da folha: objeto novo
+   cortado ali (ΔE acima de uns 20, quase sempre) pede o `limitar` maior (ou o `excluir` menor) até envolvê-lo
+   inteiro; grama, cerca ou parede só repintadas podem ficar. Código 2 (recusado): a IA refez a cena, gere de novo. No composto, ao lado da preparada: âncoras no lugar, objeto pedido só dentro da guia,
+   plantas e materiais da região, nada de texto, pessoas ou contorno vermelho. Rode `conferir.mjs "<projeto>" realismo`
+   e pergunte: céu, parede e chão parecem foto do mesmo celular? Gere de novo o que falhar, sempre a partir da
+   preparada. Mostre à pessoa a folha da composição (ela aprova o composto, não a imagem da IA) e, aprovado, copie a
+   imagem em uso para `referencias/<area>.png`: `geradas/<foto>-depois-composto.png` (com `composicao.usar: false`, a
+   própria `geradas/<foto>-depois.png`).
+   *Concluído quando* a mestre de cada área foi composta e aprovada pela pessoa, e a imagem em uso dela está em
+   `referencias/<area>.png`.
 
-5. **Demais vistas e camadas extras.** Nas outras fotos da área, o `muda` diz "o mesmo projeto da foto mestre" e onde
-   os lados se invertem; o prompt.mjs já manda a mestre como referência. Depois, cada camada extra de `camadas`
-   (`--camada noite` ou `--camada decor` no prompt.mjs) é edição do depois aprovado daquela foto, a da mestre primeiro.
-   Compare com `conferir.mjs "<projeto>" vistas` (o mesmo lugar tem o mesmo projeto?) e `conferir.mjs "<projeto>" pares`
-   (antes, depois e camada extra lado a lado). Gere de novo o que divergir, com `muda` ou guia mais claros, nunca com
-   remendo.
+5. **Demais vistas e camadas extras.** Nas outras fotos da área, o `muda` diz "o mesmo jardim (ou acabamento) da foto
+   mestre" e onde os lados se invertem; o prompt.mjs já manda a mestre como referência, só do desenho. Cada vista passa
+   pelos três comandos do passo 4 (prompt, gerar e compor). Depois, cada camada extra de `camadas` (`--camada noite` ou
+   `--camada decor` no prompt.mjs) é edição do depois em uso daquela foto (o composto), a da mestre primeiro. A decor
+   também se compõe (`compor.mjs "<projeto>" <foto> --camada decor`); a noite, não. Compare com
+   `conferir.mjs "<projeto>" vistas` (o mesmo lugar tem o mesmo projeto?), `conferir.mjs "<projeto>" pares` (antes,
+   depois e camada extra lado a lado) e `conferir.mjs "<projeto>" realismo` (ainda parece foto?). Gere de novo o que
+   divergir, a partir da preparada, com `muda` ou guia mais claros, nunca com remendo (a composição não é remendo: só
+   devolve a foto; editar a imagem gerada é o último recurso, seção 10 do método).
    *Concluído quando* `vistas.jpg` e `pares.jpg` mostram o mesmo projeto em cada lugar, nada fora das guias, as âncoras
-   no lugar e todas as camadas geradas, e a pessoa aprovou as imagens.
+   no lugar e todas as camadas geradas, o depois e a decor compostos, a folha de realismo parece foto do mesmo celular e
+   a pessoa aprovou as imagens.
 
-6. **Imagens do vídeo e setas.** `node "<pasta da skill>/scripts/preparar_fotos.mjs" "<projeto>" --video` (de novo a
-   cada imagem refeita: o build avisa quando a cópia do vídeo ficou velha). Para cada foto,
+6. **Imagens do vídeo e setas.** `node "<pasta da skill>/scripts/preparar_fotos.mjs" "<projeto>" --video` (a cópia
+   sai da imagem em uso, o composto quando há; rode de novo a cada imagem refeita ou composta: o build avisa quando a
+   cópia do vídeo ou o composto ficou velho). Para cada foto,
    `node "<pasta da skill>/scripts/grade.mjs" --video "<projeto>/video/assets/fotos/<foto>-depois.jpg"` e leia na
    grade o `alvo` de cada nota (um ponto no objeto). Em `cena.notas`, de 1 a 3 notas por foto, como
    `{ "texto": "PERGOLADO DE MADEIRA", "alvo": [500, 800] }` (caixa alta, até uns 22 caracteres, o nome do que se vê).
@@ -201,6 +229,16 @@ REVIEW.md só nasce no passo 12, e o `entregar.mjs` leva essas notas para ele.
   (`references/cenas-e-tempos.md`). `audio_source_unreadable` é FFmpeg fora do PATH (skill `preparar`).
 - **Imagem fora da guia ou diferente da mestre**: gere de novo com guia e `muda` mais claros ("nada sobre a rampa").
   Duas tentativas ruins pedem revisar a guia e as âncoras (`references/metodo-imagem.md`).
+- **compor.mjs recusou (código 2)**: as âncoras não seguraram e a IA refez a cena. Gere de novo a partir da preparada,
+  com âncoras e `muda` mais claros. Para salvar só uma parte (o céu, o piso da frente), marque `limitar` ou `excluir`
+  e rode com `--mesmo-assim`, olhando a folha inteira (`references/metodo-imagem.md`, seção 8).
+- **Aviso de composto velho** (build, preparar_fotos, entregar ou grade): a imagem da IA, a preparada (borrão novo) ou o
+  depois sob a noite e a decor mudou depois da composição ou da geração, ou o compor.mjs recusou a imagem atual. Faça o
+  que o aviso diz (o compor.mjs de novo, com o comando nele, ou gerar a camada de novo) e, depois, o
+  `preparar_fotos.mjs --video`.
+- **Depois com cara de desenho**: confira se a foto é o original (sem o aviso de comprimida), se a imagem passou pelo
+  compor.mjs e se o `_codex/<foto>-depois.prompt-usado.txt` trouxe a 1ª linha, o "Fica idêntico" e o "Evite". Gere de
+  novo a partir da preparada: editar a imagem gerada piora a textura a cada passada.
 - **Seta no lugar errado**: a imagem mudou. Rode `preparar_fotos.mjs --video`, leia o `alvo` de novo na grade da imagem
   atual, rode o build e um snapshot.
 - **Render lento ou travado**: `render_leve`, `--workers 2` (ou 1) e rascunho; confira pelo log e pelo arquivo. A nuvem

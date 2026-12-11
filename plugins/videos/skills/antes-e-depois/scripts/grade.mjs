@@ -15,7 +15,7 @@
 // Uso: node grade.mjs --foto <img> [--saida <arq>]  |  node grade.mjs --video <img> [--saida <arq>]
 import { existsSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
-import { FH, FW, H, SKILL_DIR, W, arquivo, camadas, carregarProjeto, fotos, garantirPasta } from "./lib/projeto.mjs";
+import { FH, FW, H, SKILL_DIR, W, arquivoFinal, avisoCompostoVelho, camadas, carregarProjeto, fotos, garantirPasta } from "./lib/projeto.mjs";
 import { acharRaizProjeto, aviso, executar, lerArgs } from "./lib/cli.mjs";
 import { JPG, avisarSemTexto, dimensoes, ehDoisTres, ff, filtroOrientacao, textoDisponivel, textoFiltro } from "./lib/imagem.mjs";
 
@@ -53,7 +53,8 @@ function desenhoDaGrade({ ow, oh, cw, ch, passo, forte, tam }) {
   return { linhas, textos };
 }
 
-// a imagem do vídeo é a cópia atual de geradas/ ou preparadas/? (uma imagem refeita pede o preparar_fotos --video)
+// a imagem do vídeo é a cópia atual da imagem em uso (geradas/, o composto quando houver, ou preparadas/)? Uma imagem
+// refeita pede o preparar_fotos --video; um composto velho pede o compor.mjs
 function conferirCopiaDoVideo(img, raiz) {
   let p;
   try {
@@ -65,7 +66,9 @@ function conferirCopiaDoVideo(img, raiz) {
   for (const { foto } of fotos(p)) {
     for (const c of camadas(foto)) {
       if (`${foto.id}-${c}.jpg`.toLowerCase() !== nome) continue;
-      const fonte = arquivo(p, foto.id, c);
+      const velho = avisoCompostoVelho(p, foto.id, c);
+      if (velho) aviso(velho);
+      const fonte = arquivoFinal(p, foto.id, c);
       if (existsSync(fonte) && statSync(fonte).mtimeMs > statSync(img).mtimeMs + 1000) {
         aviso(
           `${relative(raiz, fonte).split("\\").join("/")} é mais nova que esta imagem do vídeo: a grade mostraria a imagem antiga. ` +

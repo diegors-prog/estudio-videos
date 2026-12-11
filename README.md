@@ -7,7 +7,7 @@ a partir das fotos e do pedido de um cliente. Roda no computador da própria pes
 
 | Skill | Para quê |
 |---|---|
-| `antes-e-depois` | Das fotos do cliente a um vídeo de antes e depois e a um pacote de entrega (vídeo, comparativos e imagens). Serve para proposta (o depois simulado com IA em cima da foto) e para obra pronta (as fotos reais do depois). Uma skill para qualquer ramo: **paisagismo** e **reforma** já vêm prontos, e um ramo novo é um arquivo de referência a mais, guardado na pasta de trabalho da pessoa. Traz exemplos fictícios para montar sem gastar imagem. |
+| `antes-e-depois` | Das fotos do cliente a um vídeo de antes e depois e a um pacote de entrega (vídeo, comparativos e imagens). Serve para proposta (o depois simulado com IA em cima da foto) e para obra pronta (as fotos reais do depois). Na proposta, fora da área da obra o depois volta a ser a foto real, pixel por pixel, quando a IA mantém o enquadramento. Uma skill para qualquer ramo: **paisagismo** e **reforma** já vêm prontos, e um ramo novo é um arquivo de referência a mais, guardado na pasta de trabalho da pessoa. Traz exemplos fictícios para montar sem gastar imagem. |
 | `gerar-imagem` | Gera ou edita imagem com a conta de IA da própria pessoa: Codex CLI logado no ChatGPT dela, ou à mão no navegador (modo manual). |
 | `video-de-texto` | Transforma um texto num vídeo animado. |
 | `roteiro` | Roteiro falado de anúncio (~60 s) ou post orgânico (25 a 45 s) pelo método kishotenketsu, em português ou espanhol, com folha de gravação. Guarda os fatos do negócio em `conteudo/negocio.md`. |

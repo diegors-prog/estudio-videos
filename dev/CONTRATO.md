@@ -112,11 +112,14 @@ parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da p
   preparadas/        <foto>.jpg: recorte 2:3 em 1024x1536, com borrões (o "antes" que vai para a IA);
                      <foto>-depois.jpg: na obra pronta, a foto real do depois preparada igual
   guias/             <foto>.jpg: preparada + retângulos vermelhos (referência extra para a IA)
-  referencias/       <area>.png: cópia da imagem mestre aprovada da área
-  geradas/           <foto>-<camada>.png: saídas da IA (depois, noite, decor), 1024x1536
-  prompts/           <foto>-<camada>.txt: prompt usado
-  _codex/            <nome>.log, <nome>.resposta.txt e <nome>.anterior.png do gerar.mjs no modo codex
-  conferencia/       folhas de contato, pares, vistas, grades e render-quadros.jpg (só para olhar);
+  referencias/       <area>.png: cópia da imagem em uso (o composto, quando há) da mestre aprovada da área
+  geradas/           <foto>-<camada>.png: saídas da IA (depois, noite, decor), 1024x1536, que o compor.mjs só lê;
+                     <foto>-<camada>-composto.png: o compor.mjs (depois e decor), a foto real fora da área da obra
+  prompts/           <foto>-<camada>.txt: o pedido que o prompt.mjs escreveu
+  _codex/            <nome>.log, <nome>.resposta.txt, <nome>.prompt-usado.txt e <nome>.anterior.png do gerar.mjs no
+                     modo codex
+  conferencia/       folhas de contato, pares, vistas, realismo, grades e render-quadros.jpg (só para olhar);
+                     composicao-<foto>-<camada>.jpg, o -borda.jpg e composicao.json (compor.mjs);
                      notas-review.md: o que foi presumido, avisos aceitos e decisões, que o entregar.mjs leva ao REVIEW.md
   video/             projeto HyperFrames gerado pelo build: index.html, compositions/, resolvido.json,
                      assets/{fotos,fonts,sfx,bgm}, renders/
@@ -124,7 +127,34 @@ parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da p
 ```
 
 Funções da convenção em `scripts/lib/projeto.mjs`: `pastas()`, `fotos()`, `camadas()`, `arquivo()` (com
-`depois_original`, o depois é `preparadas/<foto>-depois.jpg`), `arquivoVideo()`, `depoisReal()`.
+`depois_original`, o depois é `preparadas/<foto>-depois.jpg`), `arquivoFinal()`, `compostoDe()`, `arquivoVideo()`,
+`depoisReal()`.
+
+- `arquivo()` é onde a IA GRAVA: a `saida` do prompt.mjs e do gerar.mjs, que o compor.mjs só lê.
+- `arquivoFinal()` é a imagem EM USO: o composto (`compostoDe()`, `geradas/<foto>-<camada>-composto.png`) quando ele
+  existe, a foto não tem `composicao.usar: false` e ele não é mais velho que a imagem da IA; senão, o mesmo que
+  `arquivo()`. Antes, noite e depois de obra pronta: sempre `arquivo()`. Quem LÊ a imagem em uso (vídeo, folhas,
+  entrega, grade, base da noite e da decor, referência da mestre) usa `arquivoFinal()`.
+- `arquivoFinal()` decide só pela data. Uma versão antiga da imagem da IA copiada por cima (no Windows a cópia mantém a
+  data) deixa em uso o composto da outra imagem; `compostoVelho()` pega isso pelo tamanho em bytes gravado em
+  `conferencia/composicao.json` (depois de uma recusa, pelo `composto_de` dela), e o `avisoCompostoVelho()` vira aviso,
+  com o comando, no build, no preparar_fotos, no entregar e no grade.
+- `compostoVelho(p, foto, camada)` devolve `{ motivo, recusada, base?, outra? }` ou null: composto mais velho que a
+  imagem da IA ou feito de outra imagem da IA; imagem atual recusada pelo compor.mjs, com ou sem composto anterior
+  (`recusada`; `outra` quando o composto que ficou em uso não é dela); base que mudou (`base`): no depois, a preparada
+  com tamanho diferente do gravado no composto (regravada igual não conta); na noite e na decor sobre um depois gerado,
+  o depois em uso mais novo que a imagem da IA da camada (pela data, com ou sem composto; na obra pronta, a foto real
+  não entra); na decor composta, também o depois em uso com tamanho diferente do gravado.
+  `avisoCompostoVelho(p, foto, camada)` devolve o texto pronto ou null.
+- `conferirComposicao(c, foto)` e `CHAVES_COMPOSICAO`: a validação de `composicao`, usada pelo `carregarProjeto()` e
+  pelo compor.mjs nos ajustes da linha de comando.
+
+Em `scripts/lib/imagem.mjs`: `sinalDeCompressao()` e `avisoComprimidas()` (foto que parece ter passado por app de
+mensagem: lado maior abaixo de `LADO_ORIGINAL_MIN`, 2000 px, ou JPEG com menos de `BYTES_POR_PIXEL_MIN`, 0,15 byte por
+pixel; só aviso, nunca bloqueia), `lerRgb()` e `gravarRgb()` (pixels RGB de 8 bits pelo FFmpeg, para o compor.mjs, que
+faz o resto da conta em Node puro) e `mosaico()` (recortes 1:1 ou ampliados por vizinho mais próximo, para a folha de
+realismo; recorte mais estreito que o rótulo ganha espaço em volta, para os rótulos não se sobreporem). Em `scripts/lib/folhas.mjs`, as folhas pares, vistas e realismo (`folhaRealismo()`) mostram a imagem em uso,
+com "(composto)" no rótulo quando é o composto.
 
 Pasta de projeto da video-de-texto: `<pasta de projetos>/<slug>/` com `texto.md`, `STORYLINES.md`, `SPEC.md`,
 `REVIEW.md`, `index.html`, `compositions/`, `assets/{img,audio,sfx}/`, `efeitos.json`, `renders/` e `entrega/`
@@ -132,7 +162,8 @@ Pasta de projeto da video-de-texto: `<pasta de projetos>/<slug>/` com `texto.md`
 
 ## Coordenadas
 
-- **Foto** (preparadas, guias, geradas): 1024x1536. Valem para `borrar`, `borrar_depois` e `guias`.
+- **Foto** (preparadas, guias, geradas): 1024x1536. Valem para `borrar`, `borrar_depois`, `guias`,
+  `composicao.limitar`, `composicao.excluir`, `composicao.incluir` e `conferencia_recortes`.
 - **Original** (fotos-originais): px do arquivo como o FFmpeg entrega, já em pé (orientação EXIF aplicada). Valem para
   `recorte` e `recorte_depois`.
 - **Vídeo**: 1080x1920, medidas na tela com a câmera parada em 1,04 (centro 540,960). Valem para `notas`
@@ -150,7 +181,7 @@ Pasta de projeto da video-de-texto: `<pasta de projetos>/<slug>/` com `texto.md`
   "modo": "entrega",             // "entrega" (para o cliente) | "anuncio" (divulgação)
   "titulo": "Casa de Exemplo",
   "regiao": "Laguna/SC, litoral sul: vento, maresia, inverno frio",
-  "estilo": "casa moderna cinza e preta, madeira escura",
+  "estilo": "casa moderna cinza e preta, madeira escura",   // materiais e cores (no prompt, "Materiais e cores")
   "render_leve": false,          // true: trocas de cena sem blur (render mais rápido em PC fraco)
   "gancho": [ { "texto": "CASA DE EXEMPLO", "size": 72, "x": 130, "y": 560, "rot": -3 } ],  // na 1ª cena, quadro 0
   "areas": [
@@ -172,6 +203,8 @@ Pasta de projeto da video-de-texto: `<pasta de projetos>/<slug>/` com `texto.md`
           "muda": "canteiro estreito ao longo do muro ...; ao fundo, o pergolado só dentro do retângulo-guia ...",   // o que aparece
           "remove": ["mangueira laranja"],
           "camadas": ["depois"],             // além do antes; paisagismo: noite; reforma: decor
+          "composicao": { "excluir": [[0, 0, 1024, 300]] },   // opcional (compor.mjs); as chaves estão nas notas abaixo
+          "conferencia_recortes": [[352, 96, 320, 320]],      // opcional: regiões da folha de realismo, px da PREPARADA
           "cena": { "notas": [ { "texto": "PERGOLADO DE MADEIRA", "alvo": [500, 800] } ] }
         }
       ]
@@ -190,6 +223,7 @@ Pasta de projeto da video-de-texto: `<pasta de projetos>/<slug>/` com `texto.md`
           "muda": "pergolado de madeira escura com jasmim-estrela ...",
           "remove": ["mangueira laranja"],
           "camadas": ["depois", "noite"],
+          "na_sombra": ["muro da divisa à direita, inteiro"],   // opcional, depois e decor: continua na sombra (prompt.mjs)
           "luzes": "arandelas do muro e fita de LED sob o pergolado",   // opcional, camada noite (prompt.mjs)
           "decoracao": null,                 // opcional, camada decor: móveis e objetos (prompt.mjs)
           // obra pronta: "depois_original": "fotos-originais/foto9.jpg" (a foto real do depois), com
@@ -225,7 +259,19 @@ Notas de schema:
   cabe). Os padrões ficam documentados em `references/cenas-e-tempos.md`.
 - `final.continua`: quando o fundo do final é a mesma imagem em que a última cena termina, não há troca com blur.
 - `carregarProjeto()` (comum a todos os scripts) recusa: `versao` diferente de 1, falta de `ramo` ou de áreas, id de
-  área repetido, `mestre` fora da área, id de foto repetido ou fora do formato, `depois_original` que não é texto.
+  área repetido, `mestre` fora da área, id de foto repetido ou fora do formato, `depois_original` que não é texto,
+  `composicao` ou `conferencia_recortes` fora do formato abaixo (a mensagem diz a foto e o campo).
+- `composicao` (por foto, opcional; lida pelo compor.mjs, no depois e na decor da foto, e pelo `arquivoFinal()`): todas
+  as chaves são opcionais, e chave desconhecida dá erro (lista de retângulos plana, sem os colchetes duplos, também). `usar` (true ou false; padrão true; false faz o `arquivoFinal()` ignorar o composto);
+  `limitar`, `excluir` e `incluir` (`[[x, y, l, a]]` em px da preparada, cada retângulo dentro da foto, com lado de pelo
+  menos 1 px); `local` ("auto", true ou false; padrão "auto"); `estrutura` (limiar da diferença de bordas, 0 a 100,
+  padrão 8; menor pega mais; 0 desliga); `limiar` (limiar de ΔE, 1 a 100, padrão 10; menor pega mais); `dilatar` (0 a
+  64, padrão 8); `suavizar` (0 a 32, padrão 4); `cor` ("local", "anel" ou "nenhuma"; padrão "local"); `grao` ("auto"
+  ou de 0 a 20; padrão "auto"). Na máscara, `limitar` corta antes da dilatação (com os padrões, a borda suave passa uns
+  12 a 16 px para fora), `incluir` soma antes da dilatação e `excluir` zera com folga de 2 x `suavizar` (dentro do
+  retângulo, a foto exata).
+- `conferencia_recortes` (por foto, opcional): `[[x, y, l, a]]` em px da preparada, dentro da foto, com lado de 32 a
+  512: as regiões da folha de realismo. Sem ele, 320x320 em y 96, 608 e 1120, centradas na largura (x 352).
 - `trilha.fonte` é escrito pelo `trilha.mjs` (catálogo HeyGen com nome e id, ou "arquivo local: <nome>") e vai para o
   REVIEW.md.
 - O `novo_projeto.mjs` não grava tamanho nem posição no gancho e nas linhas do final (o build calcula; título longo vira
@@ -237,29 +283,40 @@ Os da antes-e-depois ficam em `skills/antes-e-depois/scripts/`, rodados como `no
 
 | Script | Uso | Faz |
 |---|---|---|
-| `novo_projeto.mjs` | `<pasta> --ramo <ramo> [--pacote <pacote>] [--titulo "..."] [--fotos <pasta ou arquivos>] [--obra]` / `<pasta> --exemplo <nome>` | cria a pasta do projeto, copia as fotos para fotos-originais/ (foto1..N, com `nome_original` e a ligação impressa), escreve o projeto.json inicial e a folha conferencia/fotos.jpg; mostra o guia do ramo usado; sem `--pacote`, num ramo sem pacote próprio, grava paisagismo (piscina, iluminação) ou reforma e avisa; `--obra` troca o aviso padrão para fotos reais; `--exemplo` copia um exemplo da skill |
-| `preparar_fotos.mjs` | `<projeto> [--foto <id>]` / `<projeto> --video [--foto <id>]` | recorte 2:3 + 1024x1536 + borrões em preparadas/ (e o depois real, com `depois_original`); orientação EXIF aplicada mesmo com FFmpeg antigo; `--video` gera video/assets/fotos/<id>-<camada>.jpg (1080x1920) de todas as camadas a partir de preparadas/ e geradas/ |
+| `novo_projeto.mjs` | `<pasta> --ramo <ramo> [--pacote <pacote>] [--titulo "..."] [--fotos <pasta ou arquivos>] [--obra]` / `<pasta> --exemplo <nome>` | cria a pasta do projeto, copia as fotos para fotos-originais/ (foto1..N, com `nome_original` e a ligação impressa), escreve o projeto.json inicial e a folha conferencia/fotos.jpg; mostra o guia do ramo usado; sem `--pacote`, num ramo sem pacote próprio, grava paisagismo (piscina, iluminação) ou reforma e avisa; `--obra` troca o aviso padrão para fotos reais; `--exemplo` copia um exemplo da skill; foto que parece ter passado por app de mensagem (lado maior abaixo de 2000 px, ou JPEG com menos de 0,15 byte por pixel) ganha a nota "comprimida" na lista e um aviso só no fim, pedindo o original (não para) |
+| `preparar_fotos.mjs` | `<projeto> [--foto <id>]` / `<projeto> --video [--foto <id>]` | recorte 2:3 + 1024x1536 + borrões em preparadas/ (e o depois real, com `depois_original`); orientação EXIF aplicada mesmo com FFmpeg antigo; avisa foto comprimida, como o novo_projeto; `--video` gera video/assets/fotos/<id>-<camada>.jpg (1080x1920) de todas as camadas a partir de preparadas/ e da imagem em uso de geradas/ (`arquivoFinal()`: o composto, quando há), diz quantas vieram do composto e avisa composto velho |
 | `guia.mjs` | `<projeto> [--foto <id>]` | desenha os retângulos vermelhos em guias/<id>.jpg e a folha conferencia/guias.jpg para confirmar com o cliente |
-| `grade.mjs` | `--foto <img>` / `--video <img>` `[--saida <arq>]` | grade de coordenadas: 1024x1536 (`grade-<pasta>-<nome>.jpg`), px do original para foto de fotos-originais/, maior que 1024x1536 ou fora de 2:3 (`grade-original-<nome>.jpg`), ou tela 1080x1920 com câmera 1,04 (`grade-video-<nome>.jpg`, avisa se a imagem de origem é mais nova) |
-| `prompt.mjs` | `<projeto> <foto> [--camada depois\|noite\|decor]` | escreve prompts/<foto>-<camada>.txt e imprime o JSON `{ prompt, texto, refs, saida }` (caminho do .txt, texto, referências na ordem, saída esperada); recusa o depois de foto com `depois_original` |
-| `conferir.mjs` | `<projeto> fotos\|preparadas\|pares\|vistas` | folhas de contato em conferencia/ para olhar |
-| `build.mjs` | `<projeto>` | gera video/index.html, video/compositions/*.html e video/resolvido.json; copia fonte, efeitos e trilha; o id de cada composição é o id da foto, e o aviso do final tem id `aviso` (`final-aviso`) |
+| `grade.mjs` | `--foto <img>` / `--video <img>` `[--saida <arq>]` | grade de coordenadas: 1024x1536 (`grade-<pasta>-<nome>.jpg`), px do original para foto de fotos-originais/, maior que 1024x1536 ou fora de 2:3 (`grade-original-<nome>.jpg`), ou tela 1080x1920 com câmera 1,04 (`grade-video-<nome>.jpg`, avisa se a imagem em uso de origem é mais nova e se o composto ficou velho) |
+| `prompt.mjs` | `<projeto> <foto> [--camada depois\|noite\|decor]` | escreve prompts/<foto>-<camada>.txt e imprime o JSON `{ prompt, texto, refs, saida }` (caminho do .txt, texto, referências na ordem, saída esperada, que é `arquivo()`); noite e decor partem de `arquivoFinal(depois)`, e a referência da mestre é a imagem em uso dela; avisa, sem parar, referência da mestre que não é a cópia atual da imagem em uso dela (mais velha ou de outro tamanho), base da noite ou da decor sem composto (ou com composto velho) e palavra de catálogo em `muda`, `estilo`, `luzes` ou `decoracao`; recusa o depois de foto com `depois_original` |
+| `compor.mjs` | `<projeto> <foto> [--camada depois\|decor] [--limitar x,y,l,a ...] [--excluir x,y,l,a ...] [--incluir x,y,l,a ...] [--local auto\|sim\|nao] [--estrutura N] [--limiar N] [--dilatar N] [--suavizar N] [--cor local\|anel\|nenhuma] [--grao auto\|N] [--mesmo-assim]` | devolve a foto real fora da área da obra. Base: a preparada (depois) ou `arquivoFinal(depois)` (decor); a imagem da IA (`arquivo()`) só é lida. Alinha a IA à base (escala, giro, deslocamento e, quando o p90 passa de 1,5 px ou há menos de 10 blocos, com pelo menos 5 batendo, um campo local em até 3 passadas), confere numa grade de 8x12 blocos (com campo local, também na grade deslocada de 7x11, e vale a maior sobra, p90 e máximo; com menos de 5 blocos batendo na deslocada, o campo é descartado e fica o global, com aviso e `campo_descartado` no registro), marca o que mudou (ΔE em Lab acima de `limiar` ou estrutura acima de `estrutura`, com os retângulos de `composicao`), ajusta cor e grão e grava `geradas/<foto>-<camada>-composto.png` (por um .tmp.png renomeado; fora da máscara, a foto bit a bit), `conferencia/composicao-<foto>-<camada>.jpg`, `conferencia/composicao-<foto>-<camada>-borda.jpg` (pior emenda 1:1; apagado na recusa ou sem emenda) e a entrada `<foto>-<camada>` de `conferencia/composicao.json`. Recusa com menos de 10 blocos confiáveis ou sobra p90 acima de 3 px; de 1,5 a 3 px compõe e avisa; avisa também área da IA acima de 50% (ou abaixo de 0,2%), pior emenda com ΔE acima de 6, mudança da IA que atravessa a borda de um `limitar` (de dentro para fora) ou de um `excluir` (de fora para dentro) em trechos de 24 px ou mais com ΔE médio de 8 ou mais do lado que voltou a ser foto (com zona, lado, coordenadas e ΔE no aviso, o maior ΔE primeiro, e o trecho em amarelo no 4º painel da folha), diferença fora da máscara, imagem da IA fora de 2:3, cor sem ajuste, base mais nova que a imagem da IA e, na decor, o aviso do depois em uso (`avisoCompostoVelho()`). Ajustes da linha de comando valem só na rodada (os que ficam vão em `composicao`). Noite, antes, depois de obra pronta, falta da base ou da imagem da IA e `--mesmo-assim` sem `limitar` nem `excluir`: erro. Imprime `{ foto, camada, status, motivo?, composto, em_uso, folha, borda, blocos, sobra_p90, campo_local, area_ia, identica, emenda_pior, cortes_na_borda, grao, avisos, proximo }`. Código 0 composto (ou `forcado`, com `--mesmo-assim`), 2 recusado (não grava o composto), 1 erro |
+| `conferir.mjs` | `<projeto> fotos\|preparadas\|pares\|vistas\|realismo` | folhas de contato em conferencia/ para olhar; pares, vistas e realismo usam a imagem em uso; `realismo`: para cada camada gerada (não o depois real), uma linha por região de `conferencia_recortes` (ou 3 do padrão), cada uma com antes 1:1, camada 1:1, antes 2x e camada 2x (o meio do recorte, ampliado por vizinho mais próximo), em conferencia/realismo.jpg (com mais de 6 linhas, realismo-<foto>.jpg, uma por foto) |
+| `build.mjs` | `<projeto>` | gera video/index.html, video/compositions/*.html e video/resolvido.json; copia fonte, efeitos e trilha; o id de cada composição é o id da foto, e o aviso do final tem id `aviso` (`final-aviso`); confere as cópias de video/assets/fotos/ contra a imagem em uso (`arquivoFinal()`, pela data: só a imagem em uso mais nova que a cópia é acusada) e avisa composto velho, sem mudar a saída |
 | `hf.mjs` | `<pasta video> <comando...>` | roda a CLI da HyperFrames na versão travada (check, snapshot, render, preview, browser, `--version`); sem npx no PATH, explica o que fazer |
 | `instantes.mjs` | `<projeto> [--json]` | instantes dos quadros-chave para o `snapshot --at`, calculados do resolvido.json |
 | `trilha.mjs` | `buscar "<consulta>" [--limite N]` (até 50) / `baixar "<consulta>" <id> <projeto>` / `baixar "<consulta>" <id> --saida <arq.mp3>` / `medir <arquivo> [--duracao N] [--json]` / `usar <arquivo> <projeto>` / `usar <arquivo> --saida <arq.mp3>` | trilha: catálogo HeyGen (login da pessoa; o baixar procura o id entre os mesmos 50), medição do RMS por segundo, uso de arquivo local; com `<projeto>`, grava video/assets/bgm/track.mp3 e preenche `projeto.trilha`; com `--saida`, só o arquivo (video-de-texto) |
 | `medir.mjs` | `<video.mp4> [--saida <folha.jpg ou pasta>] [--json]` | ffprobe, blackdetect, ebur128 e folha de quadros; dentro de um projeto, confere a duração com o total do resolvido.json (± 0,1 s) e avisa se o mp4 é mais velho que o último build; com o som fora, imprime o comando do master.mjs; código 0 aprovado, 2 reprovado, 1 erro |
-| `entregar.mjs` | `<projeto> [--video <mp4>] [--mesmo-assim]` | entrega/: vídeo (`<titulo>[-<ramo>].mp4`; recusa duração diferente da do projeto sem `--mesmo-assim`), NN-<foto>-depois.jpg, NN-<foto>-antes-e-depois.jpg, camadas extras e REVIEW.md inicial com as notas de conferencia/notas-review.md e lacunas "(preencha ...)"; sem vídeo e sem video/resolvido.json, o REVIEW.md sai no modelo "só imagens" (sem seção de vídeo nem lacunas do medir) |
+| `entregar.mjs` | `<projeto> [--video <mp4>] [--mesmo-assim]` | entrega/: vídeo (`<titulo>[-<ramo>].mp4`; recusa duração diferente da do projeto sem `--mesmo-assim`), NN-<foto>-depois.jpg, NN-<foto>-antes-e-depois.jpg e camadas extras (da imagem em uso, com aviso de composto velho) e REVIEW.md inicial com as notas de conferencia/notas-review.md e lacunas "(preencha ...)"; sem vídeo e sem video/resolvido.json, o REVIEW.md sai no modelo "só imagens" (sem seção de vídeo nem lacunas do medir) |
+
+`conferencia/composicao.json` (compor.mjs, gravado sem BOM por um .tmp renomeado): uma entrada `"<foto>-<camada>"`,
+trocada a cada rodada, com `status` (`composto`, `recusado` ou `forcado`), `motivo` (na recusa e no forçado), `data`,
+`composto`, `ia` e `base` (`arquivo`, `bytes`, `data`, `dimensoes`: o `compostoVelho()` compara os `bytes` e o
+`status`), `alinhamento`, `mascara`, `emenda`, `cor`, `grao`, `parametros`, `avisos`, `segundos`, `tempos` e
+`memoria_mb` (na recusa, sem `mascara`, `emenda`, `cor`, `grao` e `avisos`, e com `composto_de` quando há composto no
+disco: `{ ia, base }` da rodada que o gravou, ou null se não dá para saber). `mascara.cortes` lista os trechos em que a
+mudança da IA atravessa a borda de uma zona, do maior ΔE para o menor: `{ zona, retangulo, lado, x, y, px, deltaE }`, em px
+do projeto (no lado de cima ou de baixo, `x` é a faixa `[de, até]` e `y` a linha; nos lados, o contrário). Registro
+ilegível é regravado só com a rodada, com aviso.
 
 Imagem: `skills/gerar-imagem/scripts/gerar.mjs`.
 
 | Uso | Faz |
 |---|---|
-| `--modo codex\|manual --pasta <projeto> --prompt <txt> --saida <png> [--refs <img>]... [--formato retrato\|paisagem\|quadrada] [--esforco low\|padrao] [--dry-run]` | `--prompt` aceita o caminho do .txt (o que o prompt.mjs devolve) e acrescenta as instruções do Codex (lista das refs, formato, onde salvar, "responda só com o caminho"). Uma `--refs` por imagem, na ordem; valor que não existe como arquivo é lido como lista separada por vírgula. No modo codex, o Codex roda numa pasta temporária neutra só com as refs; a imagem volta para a `--saida` e log, resposta e anterior ficam em `<pasta>/_codex/`; sem a saída, só vale imagem nova desta geração |
+| `--modo codex\|manual --pasta <projeto> --prompt <txt> --saida <png> [--refs <img>]... [--formato retrato\|paisagem\|quadrada] [--esforco low\|padrao] [--dry-run]` | `--prompt` aceita o caminho do .txt (o que o prompt.mjs devolve). O texto para a IA é o mesmo nos dois modos: a imagem 1 é o alvo da edição, e o prompt vai entre as linhas `INÍCIO DO PEDIDO` e `FIM DO PEDIDO`, com a linha de formato, para seguir fiel e completo (pode ser traduzido, não resumido nem enfeitado). No modo codex, o texto pede também todas as refs em `referenced_image_paths`, na ordem, uma chamada só do image_gen, onde salvar e a resposta: o caminho na 1ª linha e, depois de `PROMPT USADO:`, o texto exato passado ao image_gen. Uma `--refs` por imagem, na ordem; valor que não existe como arquivo é lido como lista separada por vírgula. No modo codex, o Codex roda numa pasta temporária neutra só com as refs; a imagem volta para a `--saida`, e log, resposta, `prompt-usado.txt` (apagado no começo de cada geração, gravado sem BOM) e anterior ficam em `<pasta>/_codex/`; o JSON traz `resposta` e `prompt_usado` (caminho ou null) e `prompt_usado_proporcao` (tamanho do prompt usado sobre o do pedido; aviso abaixo de 0,6, sem a marca ou sem resposta gravada); o `--dry-run` mostra o texto e onde o prompt usado vai ficar. O caminho da imagem sai só da 1ª linha da resposta (nunca de um .png citado no prompt); sem a saída, só vale imagem nova desta geração, e com mais de uma diferente a 1ª linha desempata (sem ela, erro). Modo manual: o mesmo texto, sem `referenced_image_paths`, sem onde salvar e sem PROMPT USADO |
 | `--conferir <png> [--formato ...]` | existe, dimensões, proporção, tamanho |
 | `--importar <baixado> --saida <png> [--pasta <dir>]` | modo manual: copia ou converte para PNG e confere |
 | `--verificar` | só o bloco `codex` (instalado, logado, conta, image_generation, aceita_config) |
 
-O antes-e-depois monta o prompt com `prompt.mjs` e chama esse script.
+O antes-e-depois monta o prompt com `prompt.mjs`, chama esse script e, no depois e na decor, compõe com `compor.mjs`.
 
 Preparar: `skills/preparar/scripts/`.
 
@@ -293,6 +350,9 @@ trilha de propósito: os dois fictícios apontam para `video/assets/bgm/track.mp
 - `paisagismo-ficticio` e `reforma-ficticia`: imagens 100% IA, nome de empresa fictício, modo anúncio.
 - `teste-rapido`: 1 cena + final (~12 s) de uma casa fictícia, com a foto de chegada em `fotos-originais/` para
   testar o preparo; é o teste de fumaça da skill preparar.
+- O texto dos projeto.json (`estilo`, `ancoras`, `muda`, `remove`, `luzes` no fundos, `decoracao` na sala) está no
+  vocabulário da 0.4.0, mas as imagens de `video/assets/fotos/` foram geradas com o texto antigo e não passaram pela
+  composição: servem ao build, não de referência de realismo. O build não lê esses campos, e a saída não mudou.
 
 ## Teste de paridade do motor
 

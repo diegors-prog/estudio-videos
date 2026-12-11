@@ -10,7 +10,9 @@ Regras que valem para o ramo inteiro:
   (engenheiro, arquiteto, paisagista, eletricista). Diga isso no REVIEW.md da entrega.
 - Proponha **no estilo da casa** e **sem exagero**: um ponto focal por área, de 3 a 5 espécies por canteiro, passagem livre.
 - Plantas **do clima do lugar**. Prefira nativas quando servirem. Nunca proponha espécie da lista de invasoras do estado.
-- Mostre plantas **jovens já formadas** (como ficam de 1 a 2 anos depois do plantio), não um jardim de 15 anos.
+- Mostre as plantas no **porte de entrega**, como ficam no dia em que o serviço termina: mudas jovens já formadas,
+  espaçadas, com terra ou cobertura aparecendo entre elas, e com **irregularidade natural** (tamanhos um pouco
+  desiguais, folhas com pequenas falhas, pontas secas aqui e ali). Nada de jardim de catálogo nem de jardim de 15 anos.
 
 ---
 
@@ -103,6 +105,9 @@ Como usar as tabelas:
   maresia, inverno frio". O `prompt.mjs` repete isso no prompt.
 - Nas descrições de `muda`, escreva **forma, cor e porte** (coluna "No prompt"). O modelo de imagem entende "palmeira
   baixa de folhas azul-acinzentadas arqueadas" muito melhor que "Butia odorata". Pode pôr o nome popular junto.
+- A coluna "No prompt" descreve a espécie formada, para a IA reconhecer a planta. No `muda`, acrescente o porte de
+  entrega e a imperfeição real (muda jovem, poucas flores abertas, terra ou cobertura aparecendo): é o que tira a cara
+  de jardim de catálogo.
 - Porte = altura adulta aproximada. Sol: P = pleno, M = meia-sombra, S = sombra.
 - Tolerâncias: sal = maresia; vento; frio (G = aguenta geada; g = só geada leve; - = não aguenta); seca.
 - **N** = nativa do Brasil. As nativas indicadas são da própria região quando possível.
@@ -117,7 +122,7 @@ Como usar as tabelas:
 | Pitangueira (N; *Eugenia uniflora*) | 2 a 6 m (cerca-viva podada a 1,5 m) | P/M | média | alta | G | média | arbusto denso de folhas pequenas brilhantes, folhas novas avermelhadas, frutinhas vermelhas gomadas |
 | Clúsia (N, restinga do Sudeste; *Clusia fluminensis*) | 2 a 4 m (cerca-viva) | P/M | alta | alta | g | média | arbusto compacto de folhas grossas, arredondadas, verde-escuras e brilhantes, como couro |
 | Guaimbê (N; *Thaumatophyllum bipinnatifidum*) | 1,5 a 3 m | M/P | média | média | g | média | touceira de folhas enormes, verde-escuras, muito recortadas, em hastes longas |
-| Bromélias de restinga (N; *Aechmea*, *Vriesea*) | 0,3 a 1 m | P/M | alta | alta | g | alta | rosetas de folhas largas e duras, verdes ou avermelhadas, com haste florida rosa ou vermelha no centro |
+| Bromélias de restinga (N; *Aechmea*, *Vriesea*) | 0,3 a 1 m | P/M | alta | alta | g | alta | rosetas de folhas largas e duras, verdes ou avermelhadas, com a haste de flor rosa ou vermelha no centro |
 | Ipomeia-da-praia (N; *Ipomoea pes-caprae*) | rasteira | P | muito alta | alta | g | alta | forração rasteira em areia, folhas arredondadas verde-brilhantes, flores em funil lilás |
 | Grama-batatais (N; *Paspalum notatum*) | gramado | P | média | alta | G | alta | gramado rústico verde-médio, um pouco irregular, aguenta pisoteio |
 | Moreia (*Dietes*, exótica não listada) | 0,6 a 1 m | P/M | alta | alta | G | alta | touceira de folhas finas e eretas como espadas, flores brancas com centro amarelo e lilás |
@@ -167,7 +172,7 @@ Evite: amendoeira-da-praia (invasora de restinga, raiz forte), casuarina, palmei
 | Quaresmeira (N; *Pleroma granulosum*) | 6 a 10 m | P | g | média | árvore de copa arredondada coberta de flores roxas |
 | Manacá-da-serra (N; *Pleroma mutabile*; existe versão anã) | 1,5 m (anã) a 8 m | P | g | média | árvore pequena com flores brancas, rosa e roxas ao mesmo tempo |
 | Primavera, buganvília (N; *Bougainvillea*) | trepadeira ou arbusto | P | g | alta | trepadeira lenhosa coberta de brácteas pink, roxas ou laranja; tem espinhos |
-| Grama-esmeralda | gramado | P | G | média | gramado fino, denso, verde-esmeralda uniforme |
+| Grama-esmeralda | gramado | P | G | média | gramado recém-assentado em placas, verde-médio com variação de tom e emendas leves |
 | Moreia, agapanto, bromélias | ver acima | | | | |
 
 Evite: amarelinho ou ipê-de-jardim (*Tecoma stans*, invasora), leucena, lírio-do-brejo perto de água.
@@ -377,12 +382,13 @@ Cuidados técnicos:
 |---|---|
 | `ramo` | `"paisagismo"` (o pacote visual é o mesmo) |
 | `regiao` | cidade + clima: "Florianópolis/SC, litoral sul: vento sul, maresia, geada leve no inverno" |
-| `estilo` | o estilo e a paleta da casa: "casa moderna cinza e preta, madeira escura" |
+| `estilo` | materiais e cores da casa e da proposta (no prompt, "Materiais e cores"): "casa cinza e preta, madeira escura, pedra natural" |
 | `area.pedido` | o que o cliente pediu, com as palavras e o limite dele ("" se nada) |
 | `area.proposta` | o que nós propomos, em uma linha |
 | `foto.muda` | descrição visual completa (abaixo) |
 | `foto.remove` | o que sai: mangueira, cones, entulho, vasos quebrados, mato, carrinho de mão, lona, fios soltos |
 | `foto.ancoras` | de 3 a 6 elementos fixos, com cor e posição |
+| `foto.na_sombra` (opcional, lido pelo `prompt.mjs`) | o que está na sombra na foto e continua na sombra (a IA tende a pôr sol ali): "o muro da divisa à direita, inteiro", "a parede da casa na borda esquerda" |
 | `foto.guias` | retângulos para objeto pedido em lugar exato |
 | `foto.camadas` | `["depois"]` ou `["depois", "noite"]` |
 | `foto.luzes` (opcional, lido pelo `prompt.mjs`) | quais luzes acendem na noite: "arandelas do muro, espetos sob os butiás, fita LED sob o banco" |
@@ -400,9 +406,18 @@ Ruim: "jardim bonito com plantas tropicais e um pergolado". Sem forma, sem lugar
 
 Regras:
 - Planta pela aparência ("palmeira baixa de folhas azul-acinzentadas arqueadas, butiá"), não só pelo nome científico.
+- Como fica na entrega, não no catálogo:
+  - gramado: "grama recém-assentada em placas, verde-médio com variação de tom e emendas leves", nunca
+    "verde-esmeralda uniforme" (sai tapete);
+  - canteiro: "mudas espaçadas de agapanto e moreia, poucas flores abertas, casca de pinus cobrindo a terra entre elas",
+    não "canteiro florido";
+  - plantas jovens, com tamanhos um pouco desiguais e irregularidade natural.
+- Muro e fachada ficam como estão (entram em `ancoras`). Repinte só se o cliente pediu, e então escreva "muro pintado
+  de cinza-claro fosco, mantendo as ondulações do reboco, as manchas de luz e as sombras". Repintar as maiores
+  superfícies da foto faz a IA refazê-las lisas, com cara de render, e a composição não tem o que devolver da foto real.
 - Diga o que **não** muda de lugar e o que fica livre ("concreto livre para o carro", "nada sobre a rampa").
 - Luminárias de dia aparecem **apagadas** ("espetos de luz baixos entre as plantas, apagados, é dia"); a noite acende.
-- Foto que não é a mestre: "o mesmo projeto da foto mestre da área, visto do lado oposto: o canteiro, que lá fica à
+- Foto que não é a mestre: "o mesmo jardim da foto mestre da área, visto do lado oposto: o canteiro, que lá fica à
   direita, aqui fica à esquerda". Diga a inversão de lado.
 - Plantas existentes que ficam entram em `muda` ("mantendo os filodendros do primeiro plano") ou em `ancoras`.
 
@@ -441,10 +456,10 @@ Nomeie como aparece na foto e com posição quando houver dúvida ("beiral da ga
 | O que aconteceu | Regra |
 |---|---|
 | O cliente pediu pergolado **só na parte plana** no fim da entrada; a imagem gerada estendeu o pergolado sobre a rampa. | Objeto pedido em lugar exato: retângulo-guia na foto (`guias` + `guia.mjs`), foto marcada mostrada ao cliente e ok dele **antes** de gerar. No `muda`, diga também onde ele não existe ("nada sobre a rampa"). |
-| O mesmo pergolado saiu com desenho diferente em duas fotos do mesmo lugar. | Uma imagem mestre por área: gere e aprove a vista principal, guarde em `referencias/<area>.png` e use-a como referência nas outras vistas ("exatamente o mesmo projeto"). Depois, compare as vistas lado a lado (`conferir.mjs pares` e `vistas`). |
+| O mesmo pergolado saiu com desenho diferente em duas fotos do mesmo lugar. | Uma imagem mestre por área: gere e aprove a vista principal, guarde em `referencias/<area>.png` e use-a como referência nas outras vistas (só para o desenho: o que é e onde fica). Depois, compare as vistas lado a lado (`conferir.mjs pares` e `vistas`). |
 | A palmeira da frente saiu como rabo-de-raposa numa casa do litoral sul (vento, maresia, frio). | Planta pela região: `regiao` com o clima e, no `muda`, a espécie certa descrita pela forma (butiá ou jerivá no litoral sul). Ao conferir a imagem, olhe se a planta que veio é a pedida; se não, gere de novo. |
 | Ao gerar a imagem de novo, as setas passaram a apontar para o lugar errado. | Toda imagem nova pede conferir os `alvo` das notas (`grade.mjs --video`) e um snapshot. |
-| Correção local de uma imagem errada foi feita colando pedaços à mão, com ferramenta que só servia para aquela foto. | Imagem errada se resolve gerando de novo com guia e `muda` melhores, não com remendo. |
+| Correção local de uma imagem errada foi feita colando pedaços à mão, com ferramenta que só servia para aquela foto. | Imagem errada se resolve gerando de novo com guia e `muda` melhores, não com remendo. A composição do `compor.mjs`, que só devolve a foto real fora da área do serviço, não é remendo. |
 
 ---
 
@@ -467,8 +482,8 @@ Permanent Marker e seta laranja):
   (cerca de 2,4 s a mais), não ponha em todas.
 - Boa escolha para a **última cena**: o final continua na imagem noturna sem corte (`final.fundo` com
   `camada: "noite"` e `final.continua`). Foi assim no projeto-piloto (vaga com pergolado ao anoitecer).
-- A noite é **edição do depois aprovado**, não do antes: mesmas plantas, mesma estrutura, só muda a hora e a luz. Gere a
-  noite só depois de aprovar o depois daquela foto.
+- A noite é **edição do depois aprovado** (o que está em uso, com a composição), não do antes nem de outra noite:
+  mesmas plantas, mesma estrutura, só muda a hora e a luz. Gere a noite só depois de aprovar o depois daquela foto.
 - No dia, as luminárias aparecem apagadas; à noite, acendem só onde há luminária (preencha `luzes` se quiser controlar).
   Não deixe a IA inventar poste ou refletor onde não há apoio.
 

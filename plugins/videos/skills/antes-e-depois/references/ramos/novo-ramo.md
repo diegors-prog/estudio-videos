@@ -128,7 +128,7 @@ Por área ou por estilo (tabela "Propor / Evitar"). Uma ideia clara por área. P
 ## 4. <Conhecimento técnico do ramo>
 
 O catálogo do ramo: materiais, peças, espécies, cores, sistemas, com a coluna **"No prompt"** (como descrever a
-aparência para a IA: forma, cor, material, textura, tamanho).
+aparência para a IA: forma, cor, material, textura, tamanho), descrita como fica de verdade no dia da entrega.
 
 ---
 
@@ -147,11 +147,12 @@ autorização (condomínio, prefeitura, distribuidora). Segurança de quem usa (
 | `ramo_nome` | o nome escrito certo, quando o id perde o acento (`"iluminação"`); é o que vai para o prompt |
 | `pacote` | `"<reforma ou paisagismo>"` (enquanto não houver pacote próprio) |
 | `regiao` | cidade + o que pesa neste ramo (clima, sol, maresia, tipo de imóvel) |
-| `estilo` | estilo e paleta |
+| `estilo` | materiais e cores (no prompt, "Materiais e cores") |
 | `area.pedido` / `area.proposta` | ... |
-| `foto.muda` | como descrever (exemplo bom e exemplo ruim) |
+| `foto.muda` | como descrever, como fica na entrega e com imperfeição real (exemplo bom e exemplo ruim) |
 | `foto.remove` | o que costuma sair |
 | `foto.ancoras` | âncoras típicas do ramo, com posição |
+| `foto.na_sombra` (opcional) | o que costuma estar na sombra nas fotos do ramo e precisa continuar na sombra |
 | `foto.camadas` | `["depois"]` ou com a camada extra do pacote |
 
 ### Notas do vídeo
@@ -190,12 +191,21 @@ Ficam em `fontes/<ramo>.md`, nesta pasta. Abra quando precisar citar ou conferir
 
 No `fontes/<ramo>.md`: as fontes agrupadas por assunto, com o link; normas pagas com número e título.
 
+**Regra do vocabulário**: a coluna "No prompt" e os exemplos de `muda` descrevem como fica de verdade no dia da
+entrega, com a imperfeição de uma obra real (pequenas variações de tom, emendas, marcas leves, porte de entrega), sem
+adjetivos de catálogo ("perfeito", "impecável", "uniforme", "luxuoso", "aconchegante", "de revista"). O `prompt.mjs`
+pede foto real de celular, mas os exemplos de imperfeição dele são de paisagismo e de reforma; num ramo novo ele usa um
+texto geral, e o jeito de entrega do ramo vem do `muda`. Palavra de catálogo no `muda` puxa a imagem para render (o
+`prompt.mjs` avisa quando acha uma).
+
 Conferência antes de dar o arquivo por pronto:
 - [ ] O guia está em `<pasta de trabalho>/ramos/<ramo>.md` e as fontes em `<pasta de trabalho>/ramos/fontes/<ramo>.md`,
   não na pasta do plugin.
 - [ ] Cada pergunta (até 6) tem resposta padrão.
 - [ ] Há uma lista de `ancoras` típicas e uma de `remove` típicos.
 - [ ] Há exemplo bom e exemplo ruim de `muda`.
+- [ ] A coluna "No prompt" e os exemplos de `muda` descrevem como fica na entrega, com imperfeição real e sem adjetivos
+  de catálogo.
 - [ ] O que é perigoso prometer está na seção 9 e no texto do REVIEW.md.
 - [ ] Cada norma ou lei citada tem número e título, e as que têm página aberta têm link nas fontes.
 - [ ] Nenhum nome de cliente, empresa real ou dado pessoal.

@@ -11,13 +11,15 @@
 // reforma para os outros ramos, com aviso.
 // --obra: obra pronta, com fotos reais do depois (o aviso do final já sai como "fotos reais...").
 // Sem --fotos, usa as fotos que já estiverem em <pasta>/fotos-originais/ (com os nomes que tiverem).
+// Avisa (sem parar) quando uma foto parece ter passado por app de mensagem (lado maior abaixo de 2000 px ou JPEG com
+// poucos bytes por pixel): aí vale pedir o arquivo original.
 // Recusa se a pasta já tiver projeto.json.
 import { copyFileSync, cpSync, existsSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import { SKILL_DIR, carregarProjeto, garantirPasta, pastas } from "./lib/projeto.mjs";
 import { aviso, executar, lerArgs, rel, salvarProjeto } from "./lib/cli.mjs";
 import { pastaRamos, ramosDaPessoa } from "./lib/config.mjs";
-import { dimensoes } from "./lib/imagem.mjs";
+import { avisoComprimidas, dimensoes, sinalDeCompressao } from "./lib/imagem.mjs";
 import { folhaFotos } from "./lib/folhas.mjs";
 
 const EXTENSOES = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".avif", ".bmp", ".tif", ".tiff"];
@@ -194,13 +196,21 @@ function novo(dir, a) {
   console.log(`  ramo: ${ramo}${pacote ? ` (pacote visual: ${pacote})` : ""} | título: ${titulo || "(sem título: preencha 'titulo', 'gancho' e 'final.linhas')"}`);
   if (guia) console.log(`  guia do ramo: ${guia}`);
   console.log(`  ${destinos.length} fotos em fotos-originais/${noLugar ? " (usadas onde estavam)" : ""}:`);
+  const comprimidas = [];
   medidas.forEach((m, i) => {
     const notas = [];
     if (m.w > m.h) notas.push("deitada: o recorte 2:3 corta muito dos lados, confira o 'recorte'");
     if (Math.min(m.w, m.h * (2 / 3)) < 768) notas.push("pequena: a qualidade vai cair");
+    const sinal = sinalDeCompressao(m.f, m);
+    if (sinal) {
+      notas.push("comprimida: parece ter passado por app de mensagem");
+      comprimidas.push({ nome: `foto${i + 1}`, sinal });
+    }
     const chegou = noLugar ? basename(destinos[i]) : `${basename(m.f)} -> fotos-originais/${basename(destinos[i])}`;
     console.log(`    foto${i + 1}: ${chegou} ${m.w}x${m.h}${notas.length ? `  (${notas.join("; ")})` : ""}`);
   });
+  const msgComprimidas = avisoComprimidas(comprimidas);
+  if (msgComprimidas) aviso(msgComprimidas);
   for (const f of folhaFotos(carregarProjeto(dir))) console.log(`  Folha para olhar: ${f}`);
   console.log("  projeto.json tem uma área provisória por foto: agrupe as fotos do mesmo lugar numa área só e preencha");
   console.log("  rotulo, pedido, proposta, regiao, estilo, ancoras, muda, remove e borrar (placas, rostos, números de casa).");

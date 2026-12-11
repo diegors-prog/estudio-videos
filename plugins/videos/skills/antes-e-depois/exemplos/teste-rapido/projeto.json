@@ -4,7 +4,7 @@
   "modo": "entrega",
   "titulo": "Casa de Exemplo",
   "regiao": "fictícia: casa térrea simples, clima tropical",
-  "estilo": "jardim tropical, madeira e pedra natural",
+  "estilo": "folhagens tropicais, madeira natural fosca e pedra natural em tons de cinza e bege",
   "gancho": [{ "texto": "CASA DE EXEMPLO" }],
   "areas": [
     {
@@ -19,9 +19,9 @@
           "recorte": null,
           "borrar": [],
           "guias": [],
-          "ancoras": ["casa", "telhado", "porta", "janela", "muros laterais", "traçado do caminho até a porta"],
-          "muda": "gramado de grama esmeralda no lugar da terra; pisantes de pedra natural com pedrisco branco no lugar do caminho de cimento; canteiro florido junto à parede da casa com lavanda, agapanto e moreia; duas palmeiras ráfia em vasos perto da porta; muros rebocados e pintados de cinza claro com trepadeira; casa com pintura nova branca",
-          "remove": ["restos de obra"],
+          "ancoras": ["fachada da casa com a mesma pintura e as manchas na base", "telhado de telha cerâmica", "porta de madeira à direita", "janela de vidro no centro da fachada", "muro de blocos à esquerda", "traçado do caminho até a porta"],
+          "muda": "gramado de grama-esmeralda recém-assentado em placas no lugar da terra, verde-médio com variação de tom e emendas leves entre as placas; pisantes de pedra natural com pedrisco branco no lugar do caminho de cimento, no mesmo traçado; canteiro junto à parede da casa com mudas espaçadas de lavanda, agapanto e moreia, poucas flores abertas e casca de pinus cobrindo a terra entre elas; duas palmeiras ráfia jovens em vasos de cerâmica perto da porta; trepadeira jovem plantada na base do muro de blocos da esquerda, começando a subir",
+          "remove": ["tijolos, blocos e sacos de cimento junto ao muro da esquerda"],
           "camadas": ["depois"],
           "cena": {
             "notas": [

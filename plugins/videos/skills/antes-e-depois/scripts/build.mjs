@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, writeFileSync, copyFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join, resolve, relative, basename, dirname, isAbsolute, extname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { carregarProjeto, pastas, fotos, camadas, arquivo, acharSkillTerceiro, depoisReal, lerJson, SKILL_DIR, W, H } from "./lib/projeto.mjs";
+import { carregarProjeto, pastas, fotos, camadas, arquivoFinal, avisoCompostoVelho, acharSkillTerceiro, depoisReal, lerJson, SKILL_DIR, W, H } from "./lib/projeto.mjs";
 import { pastaRamos, ramosDaPessoa } from "./lib/config.mjs";
 
 const USO = `Uso: node build.mjs <projeto>
@@ -450,7 +450,8 @@ function conferirAviso(p, cenas, fin, avisos) {
 }
 
 // as imagens do vídeo existem? E são as atuais? (uma imagem refeita em geradas/ ou preparadas/ depois do
-// preparar_fotos --video deixa a cópia do vídeo velha: aviso, porque nos exemplos a cópia do vídeo é a original)
+// preparar_fotos --video deixa a cópia do vídeo velha: aviso, porque nos exemplos a cópia do vídeo é a original).
+// A fonte é a imagem em uso (arquivoFinal: o composto do compor.mjs, quando houver); composto velho também avisa.
 function conferirImagens(p, cenas, fin, avisos) {
   const d = pastas(p);
   const scripts = join(SKILL_DIR, "scripts");
@@ -462,9 +463,11 @@ function conferirImagens(p, cenas, fin, avisos) {
     const nomeArq = `${fotoId}-${camada}.jpg`;
     if (vistos.has(nomeArq)) return;
     vistos.add(nomeArq);
+    const composto = avisoCompostoVelho(p, fotoId, camada);
+    if (composto) avisos.push(composto);
     const destino = join(d.fotosVideo, nomeArq);
     if (!existsSync(destino)) { faltam.set(nomeArq, { fotoId, camada, nomeArq }); return; }
-    const fonte = arquivo(p, fotoId, camada);
+    const fonte = arquivoFinal(p, fotoId, camada);
     if (existsSync(fonte) && statSync(fonte).mtimeMs > statSync(destino).mtimeMs + 1000) {
       if (!velhas.has(fotoId)) velhas.set(fotoId, []);
       velhas.get(fotoId).push(barra(relative(p.raiz, fonte)));
@@ -484,7 +487,7 @@ function conferirImagens(p, cenas, fin, avisos) {
   const linhas = [`faltam ${faltam.size} imagens em video/assets/fotos/ (1080x1920):`];
   let preparar = false, gerar = false;
   for (const f of faltam.values()) {
-    const fonte = arquivo(p, f.fotoId, f.camada);
+    const fonte = arquivoFinal(p, f.fotoId, f.camada);
     const rel = barra(relative(p.raiz, fonte));
     if (existsSync(fonte)) linhas.push(`  - ${f.nomeArq} (${rel} existe: falta converter)`);
     else if (f.camada === "antes" || (f.camada === "depois" && depoisReal(porId.get(f.fotoId)))) {
