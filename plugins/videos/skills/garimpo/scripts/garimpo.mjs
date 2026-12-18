@@ -28,7 +28,10 @@ import zlib from "node:zlib";
 import {
   argumentos, chave, ehPrincipal, escreverArquivo, escreverJson, hoje, lerJson, pedirJson, rodar, sair, semSegredo, slug,
 } from "../../espiao/scripts/lib.mjs";
-import { exigirPastaTrabalho, expandir, gravarConfig, lerConfig, mesmaPasta } from "../../antes-e-depois/scripts/lib/config.mjs";
+import {
+  CONFIG, SENTINELA_GARIMPO, conferirDestino, exigirPastaTrabalho, expandir, garantirSentinela, gravarConfig, lerConfig, lerSentinela, marcaGarimpo,
+  mesmaPasta, temDadosDoGarimpo,
+} from "../../antes-e-depois/scripts/lib/config.mjs";
 
 const SCRIPT = fileURLToPath(import.meta.url);
 const API = "https://api.apify.com/v2";
@@ -130,6 +133,7 @@ function lista(arq, oque) {
 
 // Gravação inteira ou nada (escreverJson/escreverArquivo trocam um temporário de nome), com a pasta criada antes.
 function gravarCom(fn, arq, dado) {
+  conferirDestino(dirname(arq)); // dentro da pasta de trabalho guardada que sumiu: recusa, não recria
   mkdirSync(dirname(arq), { recursive: true });
   try {
     fn(arq, dado);
@@ -165,8 +169,13 @@ export async function comTrava(arq, fn) {
     }
     const st = statSync(trava, { throwIfNoEntry: false });
     if (!st) continue; // o outro comando acabou de soltar
-    if (travaAbandonada(trava, st)) {
-      rmSync(trava, { force: true });
+    const julgada = travaAbandonada(trava, st);
+    if (julgada !== null) {
+      try {
+        if (readFileSync(trava, "utf8") === julgada) rmSync(trava, { force: true });
+      } catch {
+        // já sumiu
+      }
       continue;
     }
     if (Date.now() > limite) throw new Error(`${basename(arq)} está em uso por outro comando do garimpo; espere ele terminar (se nenhum estiver rodando, apague ${trava})`);
@@ -197,22 +206,24 @@ export async function comTrava(arq, fn) {
 
 // Trava de um comando que caiu: sem renovação há mais de 2 min e o processo dono não existe mais (ou sem renovação há
 // mais de 30 min, para o caso de o número do processo ter sido reaproveitado).
+// Devolve o conteúdo da trava julgada abandonada (para apagar só se ainda for ela), ou null.
 function travaAbandonada(trava, st) {
   const parada = Date.now() - st.mtimeMs;
-  if (parada > 30 * 60_000) return true;
-  if (parada <= 120_000) return false;
-  let pid;
+  if (parada <= 120_000) return null;
+  let conteudo;
   try {
-    pid = Number(readFileSync(trava, "utf8").trim().split(/\s+/)[0]);
+    conteudo = readFileSync(trava, "utf8");
   } catch {
-    return false;
+    return null;
   }
-  if (!Number.isInteger(pid) || pid <= 0) return true;
+  if (parada > 30 * 60_000) return conteudo;
+  const pid = Number(conteudo.trim().split(/\s+/)[0]);
+  if (!Number.isInteger(pid) || pid <= 0) return conteudo;
   try {
     process.kill(pid, 0);
-    return false;
+    return null;
   } catch (e) {
-    return e.code === "ESRCH";
+    return e.code === "ESRCH" ? conteudo : null;
   }
 }
 
@@ -221,35 +232,59 @@ function travaAbandonada(trava, st) {
 // Onde ficam os dados do garimpo. Recomeçar do zero calado esqueceria quem pediu para não ser contatado e o gasto do
 // mês, então:
 //   - pasta de trabalho guardada que sumiu: erro (exigirPastaTrabalho), nada é recriado;
-//   - marca em ~/.estudio-videos.json (garimpo.pasta), gravada na primeira escrita: se os dados estão em outro lugar,
-//     ou a pasta deles sumiu, erro com o que fazer. O pasta_trabalho --definir mantém a marca em dia.
+//   - identidade: <clientes>/garimpo-id.txt tem um id que se repete em garimpo.id no ~/.estudio-videos.json. Com a marca
+//     gravada, os dois precisam bater; pasta vazia, recriada, movida ou de outra pessoa não bate, e o garimpo para;
+//   - sem marca: dados que já são do garimpo (versão anterior) ganham a identidade na hora, mesmo num comando de
+//     leitura; pasta clientes/ com arquivos que não são do garimpo é recusada; pasta nova ganha a identidade na
+//     primeira gravação (marcar).
 const DEFINIR = () => join(dirname(SCRIPT), "..", "..", "preparar", "scripts", "pasta_trabalho.mjs");
-export function marcaGarimpo() {
-  const m = lerConfig().dados.garimpo?.pasta;
-  return typeof m === "string" && m.trim() ? expandir(m) : null;
+function gravarMarca(atual, id) {
+  gravarConfig((c) => ({ ...c, garimpo: { ...(c.garimpo && typeof c.garimpo === "object" ? c.garimpo : {}), pasta: atual, id } }));
 }
 export function pastaDados() {
-  if (process.env.GARIMPO_PASTA) return expandir(process.env.GARIMPO_PASTA);
+  const bruta = process.env.GARIMPO_PASTA;
+  if (bruta) {
+    if (!isAbsolute(bruta) && !/^~(?=$|[\\/])/.test(bruta)) throw new Error(`GARIMPO_PASTA precisa ser um caminho completo (recebi "${bruta}")`);
+    const v = expandir(bruta);
+    if (!existsSync(v)) throw new Error(`GARIMPO_PASTA aponta para uma pasta que não existe: ${v}. Crie a pasta (ou corrija a variável); o garimpo não a cria sozinho.`);
+    return v;
+  }
+  if (lerConfig().invalido) throw new Error(`${CONFIG} não é um JSON válido: corrija o arquivo (ou rode a skill preparar) antes de usar o garimpo.`);
   const p = exigirPastaTrabalho();
   if (!p) throw new Error("ainda não há pasta de trabalho: rode a skill preparar (ou defina a variável GARIMPO_PASTA)");
   const atual = join(p, "clientes"), marca = marcaGarimpo();
-  if (marca && !mesmaPasta(marca, atual)) {
-    throw new Error(`os dados do garimpo (quem pediu para não ser contatado e o gasto do mês) estão em ${marca}${existsSync(marca) ? "" : ", que não existe mais"}, e a pasta de trabalho agora é ${p}. O garimpo não recomeça do zero. Leve a pasta clientes para ${atual} (ou aponte a pasta de trabalho para onde ela está: node "${DEFINIR()}" --definir "<pasta>"); para começar do zero de propósito: --definir "${p}" --deixar.`);
+  const lugar = `Se ela mudou de lugar, ponha de volta (ou aponte a pasta de trabalho para onde ela está: node "${DEFINIR()}" --definir "<pasta>"); para começar do zero de propósito: --definir "${p}" --deixar.`;
+  if (marca) {
+    if (!mesmaPasta(marca.pasta, atual)) {
+      throw new Error(`os dados do garimpo (quem pediu para não ser contatado e o gasto do mês) estão em ${marca.pasta}${existsSync(marca.pasta) ? "" : ", que não existe mais"}, e a pasta de trabalho agora é ${p}. O garimpo não recomeça do zero. ${lugar}`);
+    }
+    const id = lerSentinela(atual);
+    if (marca.id ? id !== marca.id : !id && !temDadosDoGarimpo(atual)) {
+      throw new Error(`os dados do garimpo não estão em ${atual} (${existsSync(atual) ? `a pasta existe, mas o ${SENTINELA_GARIMPO} ${id ? "é de outros dados" : "não está lá"}` : "a pasta sumiu"}). O garimpo não recomeça do zero, porque perderia quem pediu para não ser contatado e o gasto do mês. ${lugar}`);
+    }
+    if (!marca.id) gravarMarca(atual, garantirSentinela(atual)); // marca anterior, sem id: completa
+    return atual;
   }
-  if (marca && !existsSync(atual)) {
-    throw new Error(`a pasta com os dados do garimpo sumiu: ${atual}. O garimpo não recomeça do zero, porque perderia quem pediu para não ser contatado e o gasto do mês. Se ela mudou de lugar, ponha de volta (ou aponte a pasta de trabalho para onde ela está: node "${DEFINIR()}" --definir "<pasta>").`);
+  if (existsSync(atual) && (lerSentinela(atual) || temDadosDoGarimpo(atual))) {
+    gravarMarca(atual, garantirSentinela(atual)); // dados da versão anterior: ganham a identidade já
+    return atual;
+  }
+  // arquivos do próprio garimpo (trava, temporário, avulso, rodadas/) não contam como "de outra pessoa"
+  const estranhos = existsSync(atual) ? readdirSync(atual).filter((n) => !/\.trava$|\.tmp-\d+$|^gastos\.pendente-/.test(n) && n !== "rodadas") : [];
+  if (estranhos.length) {
+    throw new Error(`a pasta ${atual} já existe e não é do garimpo (não tem o ${SENTINELA_GARIMPO} nem os arquivos dele). Para não misturar com os seus arquivos, renomeie essa pasta ou escolha outra pasta de trabalho.`);
   }
   return atual;
 }
-// Primeira gravação na pasta de dados: guarda a marca (sem GARIMPO_PASTA, que é escolha explícita de quem roda).
+// Primeira gravação na pasta de dados (instalação nova): cria a identidade (sem GARIMPO_PASTA, escolha de quem roda).
 function marcar(arq) {
   if (process.env.GARIMPO_PASTA || marcaGarimpo()) return;
   try {
     const atual = pastaDados(), rel = relative(atual, arq);
     if (rel.startsWith("..") || isAbsolute(rel)) return;
-    gravarConfig((c) => ({ ...c, garimpo: { ...(c.garimpo && typeof c.garimpo === "object" ? c.garimpo : {}), pasta: atual } }));
+    gravarMarca(atual, garantirSentinela(atual));
   } catch {
-    // configuração ilegível: o pastaTrabalho() já não acharia a pasta, e o erro aparece por lá
+    // configuração ilegível: o pastaDados() acusa no próximo comando
   }
 }
 const arquivo = (nome) => join(pastaDados(), nome);
@@ -291,6 +326,17 @@ function lerGastos() {
   return g;
 }
 const execucoes = (g) => Object.values(g).flatMap((m) => m.execucoes);
+// Saída guardada numa execução que ficou para trás num --mover (a pasta antiga não existe mais): a mesma rodada na pasta
+// de dados atual.
+function saidaAtual(s) {
+  const m = /[\\/]clientes[\\/](rodadas[\\/].+)$/.exec(String(s));
+  if (!m || existsSync(dirname(s))) return s;
+  try {
+    return join(pastaDados(), m[1]);
+  } catch {
+    return s;
+  }
+}
 // Depois da partida, uma leitura que falha não pode derrubar o comando: vale o registro lido antes do POST.
 function lerOu(g) {
   try {
@@ -624,12 +670,15 @@ async function apifyGetPrazo(caminho, rotulo, prazoMs) {
   if (r.status === 429 || r.status >= 500 || r.ok) err.passageiro = true;
   throw err;
 }
-async function apifyGetTentando(caminho, rotulo, prazoMs, tentativas = 3) {
+// Novas tentativas para erro passageiro; com `fim`, nenhuma tentativa (nem a espera entre elas) passa desse horário.
+async function apifyGetTentando(caminho, rotulo, prazoMs, tentativas = 3, fim = Infinity) {
   for (let i = 1; ; i++) {
+    const resta = fim - Date.now();
+    if (resta <= 0) throw Object.assign(new Error(`o tempo para ${rotulo} acabou`), { passageiro: true });
     try {
-      return await apifyGetPrazo(caminho, rotulo, prazoMs);
+      return await apifyGetPrazo(caminho, rotulo, Math.min(prazoMs, resta));
     } catch (e) {
-      if (!e.passageiro || i >= tentativas) throw e;
+      if (!e.passageiro || i >= tentativas || fim - Date.now() <= i * 3000) throw e;
       await espera(i * 3000);
     }
   }
@@ -664,11 +713,15 @@ async function acompanhar(id, esperaS) {
   }
 }
 
-async function baixarItens(datasetId) {
+// Download com prazo total: passou dele, erro passageiro, e o concluirExecucao sai com código 2 e o baixar (o comando
+// não pode passar dos 10 min do terminal sem ter dado o aviso).
+async function baixarItens(datasetId, fim) {
   const itens = [];
   for (let offset = 0; ; offset += PAGINA_ITENS) {
     const p = new URLSearchParams({ format: "json", offset: String(offset), limit: String(PAGINA_ITENS) });
-    const pagina = await apifyGetTentando(`/datasets/${encodeURIComponent(datasetId)}/items?${p}`, "itens da coleta", 120_000);
+    const resta = fim - Date.now();
+    if (resta <= 0) throw Object.assign(new Error("o tempo para baixar os itens acabou"), { passageiro: true });
+    const pagina = await apifyGetTentando(`/datasets/${encodeURIComponent(datasetId)}/items?${p}`, "itens da coleta", 120_000, 3, fim);
     if (!Array.isArray(pagina)) throw new Error("a Apify devolveu os itens num formato inesperado (não é uma lista)");
     for (const it of pagina) itens.push(it);
     if (pagina.length < PAGINA_ITENS) return { itens, completo: true };
@@ -678,6 +731,7 @@ async function baixarItens(datasetId) {
 
 // Espera a execução, baixa os itens e acerta o registro. Execução que ainda roda fica pendente (código 2).
 async function concluirExecucao(id, saida, esperaS) {
+  const inicio = Date.now();
   const run = await acompanhar(id, esperaS);
   if (!TERMINAIS.has(run.status)) {
     const como = run.semResposta ? "a Apify não respondeu até o fim da espera (rede)" : `ainda está rodando (${run.status})`;
@@ -689,7 +743,7 @@ async function concluirExecucao(id, saida, esperaS) {
   let itens = [], completo = true, erroBaixar = null;
   if (run.defaultDatasetId) {
     try {
-      ({ itens, completo } = await baixarItens(run.defaultDatasetId));
+      ({ itens, completo } = await baixarItens(run.defaultDatasetId, Math.max(inicio + esperaS * 1000, Date.now()) + 60_000));
     } catch (e) {
       erroBaixar = e;
     }
@@ -699,8 +753,10 @@ async function concluirExecucao(id, saida, esperaS) {
     await comTrava(arqGastos(), async () => {
       const g = lerGastos();
       const atual = execucoes(g).find((e) => e.id === id);
-      const c = custoFinal(run, atual?.teto ?? null);
-      registrar(g, { id, custo: c.custo, estimado: c.estimado, estado: "pendente", status_apify: run.status, ...(atual ? {} : { ator: run.actId ? `ator ${run.actId}` : "?", data: hoje(), saida, anotada_depois: true }) });
+      const tetoRun = Number(run.options?.maxTotalChargeUsd);
+      const teto = atual?.teto ?? (Number.isFinite(tetoRun) ? tetoRun : null);
+      const c = custoFinal(run, teto);
+      registrar(g, { id, custo: c.custo, estimado: c.estimado, estado: "pendente", status_apify: run.status, ...(atual ? {} : { ator: run.actId ? `ator ${run.actId}` : "?", teto, data: hoje(), saida, anotada_depois: true }) });
       try {
         await gravarGastos(g);
       } catch {
@@ -845,6 +901,7 @@ async function cmdColetar(pos, op) {
     throw new Error(`a Apify não confirmou a coleta (${r.duvida}), mas ${achadas.length === 1 ? "esta execução começou" : "estas execuções começaram"}: ${achadas.map((x) => x.id).join(", ")} (${estado}). NÃO rode o coletar de novo. Para pegar os itens: ${comando(`baixar <id> "${saida}"`)}`);
   });
   console.error(`execução ${run.id} iniciada (teto US$ ${usd(teto)}); acompanho até ${Math.round(esperaS)} s`);
+  console.error(`Se este comando for interrompido, a execução continua na Apify: NÃO rode o coletar de novo; os itens vêm com ${comando(`baixar ${run.id} "${saida}"`)}`);
   await concluirOuAvisar(run.id, saida, esperaS);
 }
 
@@ -853,6 +910,7 @@ async function cmdBaixar(pos, op) {
   if (!id || !saidaArq || pos.length > 3) throw new Error(`uso: ${USO.baixar}`);
   if (!ID_EXECUCAO.test(id)) throw new Error(`id de execução inválido: ${id}`);
   const esperaS = op["espera-max"] !== undefined ? numero(op["espera-max"], "--espera-max") : ESPERA_PADRAO_S;
+  pastaDados(); // pasta e identidade dos dados conferidas antes de qualquer gravação ou pedido
   tokenApify();
   await concluirOuAvisar(id, resolve(saidaArq), esperaS);
 }
@@ -878,7 +936,7 @@ async function cmdGastos(pos, op) {
           const estavaPendente = atual.estado === "pendente"; // pendente = os itens ainda não foram baixados
           const c = custoFinal(run, atual.teto);
           registrar(g, { id, custo: c.custo, estimado: c.estimado, estado: estadoDe(run.status), status_apify: run.status });
-          const itens = estavaPendente && run.status === "SUCCEEDED" && atual.saida ? `; itens: ${comando(`baixar ${id} "${atual.saida}"`)}` : "";
+          const itens = estavaPendente && run.status === "SUCCEEDED" && atual.saida ? `; itens: ${comando(`baixar ${id} "${saidaAtual(atual.saida)}"`)}` : "";
           console.log(`${id} (${atual.ator}): ${run.status}, custo US$ ${usd(c.custo)}${c.estimado ? " (a Apify não informou: segue o teto)" : ""}${itens}`);
         }
         await gravarGastos(g);
@@ -986,7 +1044,7 @@ function cmdNomes(pos, op) {
     }
   }
   gravarJson(saida, unicos);
-  if (itens > 0 && !unicos.length && !invalidos && !excluidos.size) {
+  if (itens > 0 && !unicos.length && !excluidos.size) {
     console.log(`ATENÇÃO: nenhum nome de usuário reconhecido em ${itens} itens. O formato da saída do ator pode ter mudado: mostre ao Claude um item de ${arqs[0]}.`);
     process.exitCode = 2;
   }
@@ -1626,12 +1684,13 @@ export async function abrirPagina(endereco, { permitir = ipPublico, prazoMs = 10
 function escolherEmail(lista, host, f) {
   const doSite = lista.find((e) => {
     const d = e.split("@")[1];
-    return d === host || d.endsWith(`.${host}`) || host.endsWith(`.${d}`);
+    return !!host && (d === host || d.endsWith(`.${host}`));
   });
   if (doSite) return { email: doSite, outros: [] };
   const limpo = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const chaves = [f?.usuario, ...String(f?.nome ?? "").split(/\s+/)].map(limpo).filter((c) => c.length >= 4);
-  const doPerfil = lista.find((e) => chaves.some((c) => limpo(e).includes(c)));
+  // o @ inteiro ou o nome inteiro, sem espaços (palavra solta, como "odonto", também está no e-mail de quem atende o nicho)
+  const chaves = [f?.usuario, String(f?.nome ?? "")].map(limpo).filter((c) => c.length >= 5);
+  const doPerfil = lista.find((e) => chaves.some((c) => limpo(e.split("@")[0]).includes(c) || limpo(e.split("@")[1]?.split(".")[0]) === c));
   if (doPerfil) return { email: doPerfil, outros: [] };
   return { email: null, outros: lista };
 }
@@ -1670,17 +1729,26 @@ export async function buscarEmail(f, { semSite = false, permitir = ipPublico } =
   }
   const daBio = emailsDoTexto(f.bio)[0];
   if (daBio) return { email: daBio, fonte: "bio" };
+  const deLegenda = [];
   for (const p of f.posts ?? []) {
-    const e = emailsDoTexto(p?.legenda)[0];
+    const lista = emailsDoTexto(p?.legenda);
+    const e = escolherEmail(lista, null, f).email;
     if (e) return { email: e, fonte: p.link ? `legenda ${p.link}` : "legenda" };
+    deLegenda.push(...lista);
   }
-  if (semSite) return { email: "", fonte: "", obs: "sem e-mail no perfil (site não consultado)" };
+  // e-mail de legenda que não é do perfil (parceiro, fornecedor) não é escolhido: vai junto no aviso, para conferir
+  const comLegenda = (r) => {
+    if (r.email || !deLegenda.length) return r;
+    const lista = [...new Set(deLegenda)];
+    return { ...r, obs: `${r.obs}; e-mail de terceiro em legenda (${lista.slice(0, 3).join(", ")}): confira antes de usar`, outros: [...(r.outros ?? []), ...lista] };
+  };
+  if (semSite) return comLegenda({ email: "", fonte: "", obs: "sem e-mail no perfil (site não consultado)" });
   const site = (f.sites ?? []).find(siteDeVerdade);
-  if (!site) return { email: "", fonte: "", obs: f.sites?.length ? "só link de rede social ou de mensagem" : "sem link na bio" };
+  if (!site) return comLegenda({ email: "", fonte: "", obs: f.sites?.length ? "só link de rede social ou de mensagem" : "sem link na bio" });
   try {
-    return await emailNoSite(site, { permitir, f });
+    return comLegenda(await emailNoSite(site, { permitir, f }));
   } catch (e) {
-    return { email: "", fonte: "", obs: `${e.recusado ? "recusado" : "falhou"}: ${e.message}`, recusado: e.recusado === true, falhou: e.recusado !== true };
+    return comLegenda({ email: "", fonte: "", obs: `${e.recusado ? "recusado" : "falhou"}: ${e.message}`, recusado: e.recusado === true, falhou: e.recusado !== true });
   }
 }
 

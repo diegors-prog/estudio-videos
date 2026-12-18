@@ -14,7 +14,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { slug } from "../../antes-e-depois/scripts/lib/cli.mjs";
-import { CONFIG, PASTA_PADRAO, conferirPastaNova, dentroDoPlugin, exigirPastaTrabalho, expandir, gravarConfig, lerConfig, nuvem } from "../../antes-e-depois/scripts/lib/config.mjs";
+import { CONFIG, PASTA_PADRAO, conferirDestino, conferirPastaNova, dentroDoPlugin, exigirPastaTrabalho, expandir, gravarConfig, lerConfig, nuvem } from "../../antes-e-depois/scripts/lib/config.mjs";
 
 const HF = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "antes-e-depois", "scripts", "hf.mjs");
 
@@ -49,6 +49,7 @@ function projeto(nome) {
   const s = slug(nome);
   if (!s) throw new Error("dê um nome com letras ou números para o projeto (ex.: --projeto \"duas manhas\").");
   const { pasta, origem } = pastaAtual();
+  conferirDestino(pasta); // pasta própria dentro da pasta de trabalho que sumiu: não recria
   mkdirSync(pasta, { recursive: true });
   const dir = join(pasta, s);
   console.log(`pasta de projetos: ${pasta} (${origem})`);

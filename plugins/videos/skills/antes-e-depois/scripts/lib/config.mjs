@@ -4,7 +4,8 @@
 // (pasta.mjs). Aqui ficam as regras que as duas usam: ler e gravar sem estragar o arquivo, recusar pasta na nuvem
 // ou dentro do plugin, e a pasta dos ramos criados pela pessoa (<pasta de trabalho>/ramos/).
 // Só biblioteca padrão do Node (>= 22.19). Funciona em Windows e macOS.
-import { existsSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { lerJson } from "./projeto.mjs";
@@ -107,6 +108,34 @@ export function conferirDestino(destino) {
   if (rel === "" || (!rel.startsWith("..") && !isAbsolute(rel))) throw new Error(avisoPastaSumiu(p));
 }
 
+// Identidade dos dados do garimpo: <clientes>/garimpo-id.txt guarda um id aleatório, repetido na marca garimpo.id do
+// ~/.estudio-videos.json. Pasta vazia, recriada ou de outra pessoa não tem o mesmo id: o garimpo recusa em vez de
+// recomeçar do zero (o que esqueceria quem pediu para não ser contatado).
+export const SENTINELA_GARIMPO = "garimpo-id.txt";
+const ARQS_GARIMPO = ["contatos.json", "gastos.json", "config.json"];
+export function lerSentinela(pasta) {
+  try {
+    const id = readFileSync(join(pasta, SENTINELA_GARIMPO), "utf8").trim();
+    return /^[a-f0-9]{8,64}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+export const temDadosDoGarimpo = (pasta) => ARQS_GARIMPO.some((n) => existsSync(join(pasta, n)));
+// grava a sentinela se faltar (dados que já são do garimpo) e devolve o id
+export function garantirSentinela(pasta) {
+  const id = lerSentinela(pasta);
+  if (id) return id;
+  const novo = randomBytes(8).toString("hex");
+  writeFileSync(join(pasta, SENTINELA_GARIMPO), `${novo}\n`, { flag: "wx" });
+  return novo;
+}
+export function marcaGarimpo() {
+  const g = lerConfig().dados.garimpo;
+  if (!g || typeof g !== "object" || typeof g.pasta !== "string" || !g.pasta.trim()) return null;
+  return { pasta: expandir(g.pasta), id: typeof g.id === "string" ? g.id : null };
+}
+
 // Dados da pessoa que vivem na pasta de trabalho: se ela mudar sem levá-los, as skills deixam de ler (e o garimpo
 // esqueceria quem pediu para sair). O pasta_trabalho --definir confere isto antes de trocar.
 export const PASTAS_DE_DADOS = Object.freeze({
@@ -116,8 +145,11 @@ export const PASTAS_DE_DADOS = Object.freeze({
 });
 export function dadosNaPasta(pasta) {
   return Object.keys(PASTAS_DE_DADOS).filter((n) => {
+    const dir = join(pasta, n);
+    // clientes/ só conta se for do garimpo: uma pasta "clientes" de documentos da pessoa não é dado do plugin
+    if (n === "clientes") return !!lerSentinela(dir) || temDadosDoGarimpo(dir);
     try {
-      return readdirSync(join(pasta, n)).length > 0;
+      return readdirSync(dir).length > 0;
     } catch {
       return false;
     }

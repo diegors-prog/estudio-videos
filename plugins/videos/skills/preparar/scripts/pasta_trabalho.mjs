@@ -17,8 +17,8 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, rmdirSync, statSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import {
-  CONFIG, PASTA_PADRAO, PASTAS_DE_DADOS, conferirPastaNova, dadosNaPasta, expandir, gravarConfig, lerConfig, mesmaPasta, pastaRamos, pastaTrabalho,
-  ramosDaPessoa,
+  CONFIG, PASTA_PADRAO, PASTAS_DE_DADOS, conferirPastaNova, dadosNaPasta, expandir, garantirSentinela, gravarConfig, lerConfig, lerSentinela, mesmaPasta,
+  pastaRamos, pastaTrabalho, ramosDaPessoa, temDadosDoGarimpo,
 } from "../../antes-e-depois/scripts/lib/config.mjs";
 import { lerJson } from "../../antes-e-depois/scripts/lib/projeto.mjs";
 
@@ -163,20 +163,32 @@ function definir(p, { mesmoAssim, mover, deixar }) {
   }
   mkdirSync(pasta, { recursive: true });
   const feitos = dados.length && mover ? moverDados(antiga, pasta, dados) : [];
-  // Marca de onde ficam os dados do garimpo (garimpo.pasta): segue os dados movidos, adota o clientes/ que já existe
-  // na pasta nova e só é apagada com --deixar (começar do zero foi decisão da pessoa).
+  // Marca dos dados do garimpo (garimpo.pasta e garimpo.id, o id do clientes/garimpo-id.txt): segue os dados movidos,
+  // adota o clientes/ da pasta nova só se ele for do garimpo (identidade ou arquivos dele) e só é apagada com --deixar
+  // (começar do zero foi decisão da pessoa). clientes/ que não é do garimpo nunca é adotado.
   const clientesNova = join(pasta, "clientes");
-  let marca = null, avisoMarca = "";
+  const doGarimpo = existsSync(clientesNova) && (lerSentinela(clientesNova) || temDadosDoGarimpo(clientesNova));
+  const idNova = doGarimpo ? garantirSentinela(clientesNova) : null;
+  let marca = null, avisoMarca = "", adotou = false;
   gravarConfig((c) => {
     const n = { ...c, pastaTrabalho: pasta };
-    const antes = typeof c.garimpo?.pasta === "string" ? expandir(c.garimpo.pasta) : null;
-    if (existsSync(clientesNova)) marca = clientesNova;
-    else if (deixar) marca = null;
-    else marca = antes;
-    if (marca && !mesmaPasta(marca, clientesNova)) avisoMarca = `aviso: os dados do garimpo estão em ${marca}${existsSync(marca) ? "" : " (que não existe mais)"}; o garimpo só volta a rodar com eles em ${clientesNova}, ou com --deixar para começar do zero.`;
     const g = c.garimpo && typeof c.garimpo === "object" ? { ...c.garimpo } : {};
-    if (marca) g.pasta = marca;
-    else delete g.pasta;
+    const antes = typeof g.pasta === "string" && g.pasta.trim() ? expandir(g.pasta) : null;
+    if (doGarimpo) {
+      marca = clientesNova;
+      adotou = !antes || !mesmaPasta(antes, clientesNova) || g.id !== idNova;
+      g.pasta = clientesNova;
+      g.id = idNova;
+    } else if (deixar) {
+      delete g.pasta;
+      delete g.id;
+    } else marca = antes;
+    if (marca && !doGarimpo) {
+      avisoMarca = `aviso: os dados do garimpo estão em ${marca}${existsSync(marca) ? "" : " (que não existe mais)"}; o garimpo só volta a rodar com eles em ${clientesNova}, ou com --deixar para começar do zero.`;
+    }
+    if (!doGarimpo && existsSync(clientesNova) && readdirSync(clientesNova).length) {
+      avisoMarca += `${avisoMarca ? "\n" : ""}aviso: ${clientesNova} já existe e não é do garimpo; ele não vai usar essa pasta (renomeie, se for usar o garimpo aqui).`;
+    }
     if (Object.keys(g).length) n.garimpo = g;
     else delete n.garimpo;
     return n;
@@ -187,6 +199,7 @@ function definir(p, { mesmoAssim, mover, deixar }) {
     console.log(f.tipo === "renomeada" ? `movida: ${f.de} -> ${f.para}` : `copiada e conferida: ${f.de} -> ${f.para} (a original ficou como ${f.guardada}; pode apagar depois de conferir)`);
   }
   if (dados.length && deixar) console.log(`aviso: os dados continuam em ${antiga} e não são mais lidos:\n${descrever(antiga, dados)}`);
+  if (adotou) console.log(`dados do garimpo: ${clientesNova}`);
   if (avisoMarca) console.log(avisoMarca);
 }
 

@@ -9,8 +9,9 @@ Nesta skill, `<skill>` é a pasta dela (o "Base directory" que aparece quando el
 dizer `node "<skill>/scripts/garimpo.mjs" <comando>` (sem comando, ele lista todos com as opções). Os dados ficam em
 `<pasta de trabalho>/clientes/`, a pasta que a skill `preparar` guardou: `config.json` (teto do mês em dólares e limite
 de e-mails por dia), `gastos.json`, `contatos.json` (quem já foi abordado e quem pediu para sair) e `rodadas/`. Para
-mudar a pasta de trabalho, use o `--definir ... --mover` da skill `preparar`, que leva esses dados junto; se a pasta
-guardada sumir, o garimpo para em vez de recomeçar do zero.
+mudar a pasta de trabalho, use o `--definir ... --mover` da skill `preparar`, que leva esses dados junto; o
+`garimpo-id.txt` dessa pasta é a identidade dos dados: se a pasta sumir, mudar de lugar ou for trocada, o garimpo
+para em vez de recomeçar do zero.
 
 Termos: **rodada** é uma busca do começo ao fim, numa pasta só (`<rodada>` abaixo); **ficha** é o perfil enxuto que a
 peneira grava (bio, links, posts recentes com a legenda); **sinal** é uma dor, um desejo ou uma objeção que o perfil

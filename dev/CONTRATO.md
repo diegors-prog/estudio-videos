@@ -64,10 +64,12 @@ parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da p
 - Dados da pessoa na pasta de trabalho (`clientes/`, `conteudo/`, `ramos/`, em `PASTAS_DE_DADOS` do `config.mjs`) nunca
   ficam para trás calados: o `pasta_trabalho.mjs --definir` recusa a troca sem `--mover` ou `--deixar`. Pasta de
   trabalho guardada que sumiu nunca é recriada: quem deriva pasta dela usa `exigirPastaTrabalho()` (ou
-  `conferirDestino()` para um caminho recebido pronto), do `config.mjs`. O garimpo grava em `~/.estudio-videos.json` a
-  marca `garimpo.pasta` (onde estão `contatos.json` e `gastos.json`) na primeira escrita e recusa rodar se os dados
-  estão em outro lugar ou sumiram; o `--definir` mantém a marca em dia (segue o `--mover`, adota o `clientes/` que já
-  existe na pasta nova e só some com `--deixar`).
+  `conferirDestino()` para um caminho recebido pronto), do `config.mjs`. O garimpo dá identidade aos dados: `clientes/garimpo-id.txt`
+  guarda um id aleatório que se repete em `garimpo.pasta` e `garimpo.id` no `~/.estudio-videos.json`. Com a marca
+  gravada, os dois precisam bater (pasta vazia, recriada, movida ou de outra pessoa é recusada); dados de versão
+  anterior ganham a identidade no primeiro uso, mesmo de leitura; `clientes/` com arquivos que não são do garimpo nunca
+  é usado nem adotado. O `--definir` mantém a marca em dia (segue o `--mover`, adota só `clientes/` do garimpo e só some
+  com `--deixar`). `GARIMPO_PASTA` precisa ser caminho completo de uma pasta que existe.
 - Molde: a forma de um vídeo, nunca o conteúdo; `segue_metodo` falso quando o produto aparece antes de 72% do vídeo ou o
   gancho é de família fora do método.
 - `garimpo` guarda os dados em `<pasta de trabalho>/clientes/` (ou em `GARIMPO_PASTA`): `config.json`, `gastos.json`,

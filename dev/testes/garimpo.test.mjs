@@ -226,7 +226,9 @@ describe("abrirPagina com servidores locais", () => {
   });
   test("buscarEmail acha o e-mail na página de contato do mesmo site e diz a fonte", async (t) => {
     if (pulou) return t.skip(pulou);
-    const ficha = { usuario: "loja", bio: "", posts: [], sites: [url("/sem-email")] };
+    // o site de teste é um IP, sem domínio: o e-mail vale porque o domínio dele é o nome do perfil (regra contra o e-mail
+    // da agência que fez o site)
+    const ficha = { usuario: "loja_ficticia", bio: "", posts: [], sites: [url("/sem-email")] };
     assert.deepEqual(await g.buscarEmail(ficha, { permitir: so127_0_0_2 }), { email: "contato@loja-ficticia.com.br", fonte: `site ${url("/contato")}` });
   });
 });

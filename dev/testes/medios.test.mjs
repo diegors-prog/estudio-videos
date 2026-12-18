@@ -163,3 +163,36 @@ describe("trava", () => {
     rmSync(trava); // solta: o comTrava pendente entra e termina
   });
 });
+
+describe("pasta de trabalho, sem GARIMPO_PASTA (o caminho real)", () => {
+  const casa = process.env.USERPROFILE || process.env.HOME;
+  const config = join(casa, ".estudio-videos.json");
+  const raiz = join(BASE, "pasta-real");
+  const definir = (p) => writeFileSync(config, JSON.stringify({ pastaTrabalho: p }));
+  beforeEach(() => {
+    delete process.env.GARIMPO_PASTA;
+    rmSync(raiz, { recursive: true, force: true });
+    mkdirSync(join(raiz, "A"), { recursive: true });
+    definir(join(raiz, "A"));
+  });
+  after(() => { rmSync(config, { force: true }); });
+  test("instalação nova: a primeira gravação cria a identidade; pasta movida e recriada vazia é recusada", async () => {
+    const r = await capturar(() => g.COMANDOS.contatos(["contatos", "marcar", "fulano"], { canal: "saiu" }));
+    assert.equal(r.erro, null, r.erro?.message);
+    assert.ok(existsSync(join(raiz, "A", "clientes", "garimpo-id.txt")), "devia criar a identidade");
+    assert.ok(lerJ(config).garimpo?.id, "devia gravar a marca com o id");
+    // move a pasta e recria vazia no lugar antigo
+    const { renameSync } = await import("node:fs");
+    renameSync(join(raiz, "A"), join(raiz, "B"));
+    mkdirSync(join(raiz, "A", "clientes"), { recursive: true });
+    const r2 = await capturar(() => g.COMANDOS.contatos(["contatos", "listar"], {}));
+    assert.match(r2.erro?.message ?? "", /não recomeça do zero/);
+  });
+  test("clientes/ com arquivos da pessoa: recusa em vez de misturar", async () => {
+    mkdirSync(join(raiz, "A", "clientes"), { recursive: true });
+    writeFileSync(join(raiz, "A", "clientes", "contrato.docx"), "x");
+    const r = await capturar(() => g.COMANDOS.contatos(["contatos", "marcar", "fulano"], { canal: "saiu" }));
+    assert.match(r.erro?.message ?? "", /não é do garimpo/);
+    assert.equal(existsSync(join(raiz, "A", "clientes", "contatos.json")), false);
+  });
+});
