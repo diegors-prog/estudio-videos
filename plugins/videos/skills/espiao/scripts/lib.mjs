@@ -5,11 +5,11 @@ import { readFileSync, writeFileSync, renameSync, existsSync, readdirSync, realp
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pastaTrabalho } from "../../antes-e-depois/scripts/lib/config.mjs";
+import { exigirPastaTrabalho } from "../../antes-e-depois/scripts/lib/config.mjs";
 
 export function raiz() {
   if (process.env.CONTEUDO_PASTA) return resolve(process.env.CONTEUDO_PASTA);
-  const p = pastaTrabalho();
+  const p = exigirPastaTrabalho(); // pasta guardada que sumiu: erro, nunca recriar vazia
   if (!p) throw new Error("ainda não há pasta de trabalho: rode a skill preparar (ou defina a variável CONTEUDO_PASTA)");
   return join(p, "conteudo");
 }
@@ -119,8 +119,8 @@ export async function pedirJson(url, init = {}, rotulo = "pedido") {
     let j = null;
     try { j = JSON.parse(t); } catch { /* não é JSON */ }
     if (r.ok && j) return j;
-    if (r.ok) throw new Error(`resposta sem JSON em ${rotulo}: ${semSegredo(t.slice(0, 200))}`);
-    ultimo = new Error(`erro ${r.status} em ${rotulo}: ${semSegredo(JSON.stringify(j?.error || j || t.slice(0, 300)).slice(0, 500))}`);
+    if (r.ok) throw new Error(`resposta sem JSON em ${rotulo}: ${semSegredo(t).slice(0, 200)}`);
+    ultimo = new Error(`erro ${r.status} em ${rotulo}: ${semSegredo(JSON.stringify(j?.error || j || t)).slice(0, 500)}`);
     if (PASSAGEIRO.has(r.status) && tentativa < 3) { await espera(tentativa * 5000); continue; }
     throw ultimo;
   }

@@ -233,7 +233,9 @@ iluminação e `reforma` para os outros ramos, e avisa: confira na tabela e troq
 | `reforma` | fita crepe com marcador; rolo de tinta na vertical (`desce`/`sobe`) | `decor`: móveis sobem do chão, fita `+ MÓVEIS` | obra e interiores: pintura, marcenaria, decoração, limpeza pós-obra, fachada, telhado |
 | `paisagismo` | etiqueta de viveiro em kraft; cortina de folhas na horizontal (`dir`/`esq`) | `noite`: escurece, um clique acende as luzes, etiqueta `+ ILUMINAÇÃO` | área externa e jardim: piscina, deck, área de lazer, iluminação externa |
 
-A camada extra é a do pacote, não a do ramo: camada que o pacote não conhece fica fora do vídeo (o build avisa). Se o
+A camada extra é a do pacote, não a do ramo: camada que o pacote não conhece fica fora do vídeo (o build avisa).
+Camada nova (por exemplo, portas de armário abrindo na marcenaria) ainda não tem prompt pronto no `prompt.mjs`: é
+pedido ao mantenedor do plugin; até lá, o prompt dela é escrito à mão e passado ao `gerar.mjs`. Se o
 ramo é de obra mas o melhor quadro é a luz acesa à noite (iluminação de fachada, por exemplo), use `paisagismo`.
 
 Sugestão para os ramos mais pedidos:

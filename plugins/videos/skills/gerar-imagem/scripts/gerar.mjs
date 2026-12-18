@@ -246,7 +246,9 @@ function verificarCodex(cx) {
   const ft = rodarCodex(cx, ["features", "list"]);
   if (ft.status === 0) {
     const linha = (ft.stdout || "").split(/\r?\n/).find((l) => /^\s*image_generation\s/.test(l));
-    v.image_generation = linha ? /\btrue\s*$/.test(linha.trim()) : false;
+    // Sem a linha (o recurso saiu da lista ao deixar de ser experimental, ou o formato mudou): desconhecido, não
+    // desligado. O script tenta, e a própria geração diz se não deu.
+    v.image_generation = !linha ? null : /\btrue\s*$/.test(linha.trim()) ? true : /\bfalse\s*$/.test(linha.trim()) ? false : null;
   }
   const hp = rodarCodex(cx, ["exec", "--help"]);
   v.aceita_config = hp.status === 0 && /--config\b/.test(hp.stdout || "");

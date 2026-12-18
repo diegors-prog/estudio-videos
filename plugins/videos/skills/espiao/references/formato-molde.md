@@ -14,7 +14,7 @@ rótulos e os avisos). Quem cria: `dissecar.mjs`. Quem lista, registra e descart
 | `fonte` | link ou arquivo (com sha256), canal, título, data e, se veio da busca, as métricas da coleta |
 | `analise.formato`, `duracao_s`, `idioma`, `resumo` | o tipo de vídeo, a duração, o idioma da fala e o que ele conta |
 | `analise.anuncio_de`, `produto_aparece_s` | a marca que o vídeo vende (vazio se nenhuma) e o segundo em que o produto aparece |
-| `analise.estrutura_nome`, `estrutura` | a estrutura que o vídeo usa e os trechos, com Ki, Shô, Ten, Ketsu só quando segue o método |
+| `analise.estrutura_nome`, `estrutura` | a estrutura que o vídeo usa e os trechos, com Ki, Shô, Ten, Ketsu só quando segue o método; cada trecho guarda o rótulo em `tempo_gemini`, e trocar o `tempo` à mão (seguido de `renderizar`) passa a valer como o guardado |
 | `analise.segue_metodo` | calculado pelo `dissecar` e de novo pelo `renderizar`: produto só a partir de 72% e gancho de família do método; falso põe "fora do método" em todos os trechos |
 | `analise.gancho` | até que segundo vai, fala, texto na tela, imagem, família e por que prende |
 | `analise.ritmo`, `legenda`, `visual`, `som` | estimativas do Gemini |

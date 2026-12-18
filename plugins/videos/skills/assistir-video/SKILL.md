@@ -20,7 +20,7 @@ script mostra o uso de tokens no fim.
    *Pronto quando* a lista sai sem erro.
 2. **Revisão final de um vídeo** (antes de entregar ou postar um vídeo com fala):
    `node "<skill>/scripts/assistir.mjs" "<video.mp4>" --modo revisar --roteiro "<roteiro.json>" --idioma pt --fps 6
-   --saida "<revisao.md>"` (`--idioma es` para espanhol). O vídeo final já é pequeno; para um bruto 4K, mande só o
+   --saida "<revisao.md>"` (`--idioma es` para espanhol da Argentina ou do Uruguai, com voseo; `es-MX`, `es-CO` etc. para outro país, sem voseo). O vídeo final já é pequeno; para um bruto 4K, mande só o
    áudio (`ffmpeg -i bruto.MOV -vn -ac 1 -ar 16000 bruto.wav`) ou uma versão em 540p.
    *Pronto quando* cada P0/P1 apontado foi conferido no próprio arquivo (medindo o som ou olhando o quadro) e
    corrigido ou descartado com o motivo. O Gemini também erra: trate a resposta como um revisor, não como verdade.

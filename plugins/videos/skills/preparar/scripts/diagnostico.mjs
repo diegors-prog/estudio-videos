@@ -464,11 +464,20 @@ function skillsHyperFrames() {
 }
 
 function pluginIntegro() {
+  // As 9 skills e os módulos que umas importam das outras (pela pasta irmã): faltando um, o erro do Node em inglês
+  // apareceria antes de qualquer mensagem do plugin.
+  const lib = (n) => join("scripts", "lib", n);
   const esperado = {
-    "antes-e-depois": ["SKILL.md", join("scripts", "hf.mjs"), join("scripts", "build.mjs"), join("scripts", "novo_projeto.mjs")],
-    "gerar-imagem": ["SKILL.md"],
-    "video-de-texto": ["SKILL.md"],
-    preparar: ["SKILL.md", join("scripts", "diagnostico.mjs")],
+    "antes-e-depois": ["SKILL.md", join("scripts", "hf.mjs"), join("scripts", "build.mjs"), join("scripts", "novo_projeto.mjs"),
+      lib("config.mjs"), lib("projeto.mjs"), lib("cli.mjs"), lib("som.mjs")],
+    "gerar-imagem": ["SKILL.md", join("scripts", "gerar.mjs")],
+    "video-de-texto": ["SKILL.md", join("scripts", "pasta.mjs"), join("scripts", "efeitos.mjs"), join("scripts", "master.mjs")],
+    roteiro: ["SKILL.md", join("references", "metodo.md")],
+    espiao: ["SKILL.md", join("scripts", "lib.mjs"), join("scripts", "dissecar.mjs"), join("scripts", "buscar.mjs"), join("scripts", "biblioteca.mjs")],
+    maestro: ["SKILL.md"],
+    "assistir-video": ["SKILL.md", join("scripts", "assistir.mjs")],
+    garimpo: ["SKILL.md", join("scripts", "garimpo.mjs")],
+    preparar: ["SKILL.md", join("scripts", "diagnostico.mjs"), join("scripts", "pasta_trabalho.mjs")],
   };
   const faltam = [];
   for (const [s, arqs] of Object.entries(esperado)) for (const a of arqs) if (!existsSync(join(SKILLS_DIR, s, a))) faltam.push(`${s}/${a.replace(/\\/g, "/")}`);

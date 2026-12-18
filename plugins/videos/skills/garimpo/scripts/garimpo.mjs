@@ -4,15 +4,18 @@
 // pessoa envia à mão, e o e-mail sai pelo Gmail dela, depois da aprovação.
 //
 // Dados em <pasta de trabalho>/clientes/ (a variável GARIMPO_PASTA troca o lugar):
-//   config.json    { "teto_mensal_usd": 5, "limite_emails_dia": 20 } (criado com os padrões se faltar)
+//   config.json    { "teto_mensal_usd": 5, "limite_emails_dia": 20 } (criado com os padrões na primeira rodada; sem ele,
+//                  valem os padrões)
 //   gastos.json    { "AAAA-MM": { "total": US$, "execucoes": [ { id, ator, custo, estado, teto, data, ... } ] } }
 //                  estado: pendente (contada pelo teto até o gastos --atualizar) | concluida | falhou
+//   gastos.pendente-<id>.json   execução que não coube no gastos.json (arquivo preso): conta no teto e entra nele
+//                  na próxima gravação
 //   contatos.json  { "usuarios": { "<usuario>": { "canais": { "dm": "AAAA-MM-DD", "email": "..." }, "saiu": true } } }
 //   rodadas/<AAAA-MM-DD>-<slug>/   uma busca completa: alvo.md, coletas, fichas, leads.json, leads.csv, fila.html
 //
 // Uso: node "<skill>/scripts/garimpo.mjs" <comando> ... (sem comando: a lista). Código de saída: 0 ok, 1 erro,
 // 2 coleta pendente ou parcial (a mensagem diz o que fazer).
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns";
 import http from "node:http";
@@ -25,7 +28,7 @@ import zlib from "node:zlib";
 import {
   argumentos, chave, ehPrincipal, escreverArquivo, escreverJson, hoje, lerJson, pedirJson, rodar, sair, semSegredo, slug,
 } from "../../espiao/scripts/lib.mjs";
-import { expandir, pastaTrabalho } from "../../antes-e-depois/scripts/lib/config.mjs";
+import { exigirPastaTrabalho, expandir, gravarConfig, lerConfig, mesmaPasta } from "../../antes-e-depois/scripts/lib/config.mjs";
 
 const SCRIPT = fileURLToPath(import.meta.url);
 const API = "https://api.apify.com/v2";
@@ -114,6 +117,7 @@ function ler(arq, oque) {
   try {
     return lerJson(arq);
   } catch (e) {
+    if (e.code) throw Object.assign(new Error(`não deu para ler ${arq} (${PRESO.has(e.code) ? "o arquivo está aberto em outro programa ou bloqueado" : e.code})`), { code: e.code });
     throw new Error(`${arq} não é um JSON válido (${e.message})`);
   }
 }
@@ -129,12 +133,20 @@ function gravarCom(fn, arq, dado) {
   mkdirSync(dirname(arq), { recursive: true });
   try {
     fn(arq, dado);
+    marcar(arq);
   } catch (e) {
     rmSync(`${arq}.tmp-${process.pid}`, { force: true }); // o temporário que a troca de nome deixou para trás
-    if (e.code === "EBUSY" || e.code === "EPERM") throw new Error(`não deu para gravar ${arq}: o arquivo está aberto em outro programa (Excel?); feche e rode de novo`);
+    if (PRESO.has(e.code)) {
+      const err = new Error(`não deu para gravar ${arq}: o arquivo está aberto em outro programa (Excel?) ou bloqueado; feche e rode de novo`);
+      err.code = e.code;
+      throw err;
+    }
     throw e;
   }
 }
+const PRESO = new Set(["EBUSY", "EPERM", "EACCES"]); // no Windows: antivírus, indexador, OneDrive ou Excel segurando o arquivo
+// Motivo sem o "rode de novo": depois que uma coleta paga começou, nenhuma mensagem pode mandar repetir o coletar.
+const motivo = (e) => (PRESO.has(e?.code) ? "o arquivo está aberto em outro programa ou bloqueado" : e?.message ?? String(e));
 const gravarJson = (arq, obj) => gravarCom(escreverJson, arq, obj);
 const gravarTexto = (arq, t) => gravarCom(escreverArquivo, arq, t);
 
@@ -143,46 +155,114 @@ const gravarTexto = (arq, t) => gravarCom(escreverArquivo, arq, t);
 export async function comTrava(arq, fn) {
   mkdirSync(dirname(arq), { recursive: true });
   const trava = `${arq}.trava`, limite = Date.now() + 60_000;
+  const meu = `${process.pid} ${randomBytes(6).toString("hex")} ${new Date().toISOString()}`;
   for (;;) {
     try {
-      writeFileSync(trava, `${process.pid} ${new Date().toISOString()}\n`, { flag: "wx" });
+      writeFileSync(trava, `${meu}\n`, { flag: "wx" });
       break;
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
     }
     const st = statSync(trava, { throwIfNoEntry: false });
     if (!st) continue; // o outro comando acabou de soltar
-    if (Date.now() - st.mtimeMs > 120_000) {
+    if (travaAbandonada(trava, st)) {
       rmSync(trava, { force: true });
       continue;
     }
     if (Date.now() > limite) throw new Error(`${basename(arq)} está em uso por outro comando do garimpo; espere ele terminar (se nenhum estiver rodando, apague ${trava})`);
     await espera(200);
   }
+  // Uma coleta pode esperar a Apify por minutos dentro da trava: ela é renovada, e nenhum outro comando a toma de um
+  // processo vivo.
+  const renovar = setInterval(() => {
+    try {
+      const agora = new Date();
+      utimesSync(trava, agora, agora);
+    } catch {
+      // trava sumiu ou preso: o finally confere de quem ela é
+    }
+  }, 20_000);
+  renovar.unref();
   try {
     return await fn();
   } finally {
-    rmSync(trava, { force: true });
+    clearInterval(renovar);
+    try {
+      if (readFileSync(trava, "utf8").trim() === meu) rmSync(trava, { force: true });
+    } catch {
+      // já não existe
+    }
+  }
+}
+
+// Trava de um comando que caiu: sem renovação há mais de 2 min e o processo dono não existe mais (ou sem renovação há
+// mais de 30 min, para o caso de o número do processo ter sido reaproveitado).
+function travaAbandonada(trava, st) {
+  const parada = Date.now() - st.mtimeMs;
+  if (parada > 30 * 60_000) return true;
+  if (parada <= 120_000) return false;
+  let pid;
+  try {
+    pid = Number(readFileSync(trava, "utf8").trim().split(/\s+/)[0]);
+  } catch {
+    return false;
+  }
+  if (!Number.isInteger(pid) || pid <= 0) return true;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (e) {
+    return e.code === "ESRCH";
   }
 }
 
 // ---------- pasta de dados e configuração ----------
 
+// Onde ficam os dados do garimpo. Recomeçar do zero calado esqueceria quem pediu para não ser contatado e o gasto do
+// mês, então:
+//   - pasta de trabalho guardada que sumiu: erro (exigirPastaTrabalho), nada é recriado;
+//   - marca em ~/.estudio-videos.json (garimpo.pasta), gravada na primeira escrita: se os dados estão em outro lugar,
+//     ou a pasta deles sumiu, erro com o que fazer. O pasta_trabalho --definir mantém a marca em dia.
+const DEFINIR = () => join(dirname(SCRIPT), "..", "..", "preparar", "scripts", "pasta_trabalho.mjs");
+export function marcaGarimpo() {
+  const m = lerConfig().dados.garimpo?.pasta;
+  return typeof m === "string" && m.trim() ? expandir(m) : null;
+}
 export function pastaDados() {
   if (process.env.GARIMPO_PASTA) return expandir(process.env.GARIMPO_PASTA);
-  const p = pastaTrabalho();
+  const p = exigirPastaTrabalho();
   if (!p) throw new Error("ainda não há pasta de trabalho: rode a skill preparar (ou defina a variável GARIMPO_PASTA)");
-  return join(p, "clientes");
+  const atual = join(p, "clientes"), marca = marcaGarimpo();
+  if (marca && !mesmaPasta(marca, atual)) {
+    throw new Error(`os dados do garimpo (quem pediu para não ser contatado e o gasto do mês) estão em ${marca}${existsSync(marca) ? "" : ", que não existe mais"}, e a pasta de trabalho agora é ${p}. O garimpo não recomeça do zero. Leve a pasta clientes para ${atual} (ou aponte a pasta de trabalho para onde ela está: node "${DEFINIR()}" --definir "<pasta>"); para começar do zero de propósito: --definir "${p}" --deixar.`);
+  }
+  if (marca && !existsSync(atual)) {
+    throw new Error(`a pasta com os dados do garimpo sumiu: ${atual}. O garimpo não recomeça do zero, porque perderia quem pediu para não ser contatado e o gasto do mês. Se ela mudou de lugar, ponha de volta (ou aponte a pasta de trabalho para onde ela está: node "${DEFINIR()}" --definir "<pasta>").`);
+  }
+  return atual;
+}
+// Primeira gravação na pasta de dados: guarda a marca (sem GARIMPO_PASTA, que é escolha explícita de quem roda).
+function marcar(arq) {
+  if (process.env.GARIMPO_PASTA || marcaGarimpo()) return;
+  try {
+    const atual = pastaDados(), rel = relative(atual, arq);
+    if (rel.startsWith("..") || isAbsolute(rel)) return;
+    gravarConfig((c) => ({ ...c, garimpo: { ...(c.garimpo && typeof c.garimpo === "object" ? c.garimpo : {}), pasta: atual } }));
+  } catch {
+    // configuração ilegível: o pastaTrabalho() já não acharia a pasta, e o erro aparece por lá
+  }
 }
 const arquivo = (nome) => join(pastaDados(), nome);
 const arqGastos = () => arquivo("gastos.json");
 const arqContatos = () => arquivo("contatos.json");
 
 // Arquivo existente e quebrado é erro, nunca "volta ao padrão": um teto de US$ 2 não pode virar US$ 5 sem a pessoa ver.
-export function configGarimpo() {
+// Sem o arquivo, valem os padrões; ele só é criado quando uma busca começa (rodada), para um comando de leitura não
+// deixar uma pasta clientes/ que pareça ter dados.
+export function configGarimpo({ criar = false } = {}) {
   const arq = arquivo("config.json");
   if (!existsSync(arq)) {
-    gravarJson(arq, PADRAO);
+    if (criar) gravarJson(arq, PADRAO);
     return { ...PADRAO, arq };
   }
   const c = ler(arq, "a configuração do garimpo");
@@ -197,17 +277,101 @@ export function configGarimpo() {
 
 function lerGastos() {
   const arq = arqGastos();
-  if (!existsSync(arq)) return {};
-  const g = ler(arq, "o registro de gastos");
-  const ok = g && typeof g === "object" && !Array.isArray(g) && Object.values(g).every((m) => m && typeof m === "object" && Array.isArray(m.execucoes));
-  if (!ok) throw new Error(`${arq} não está no formato do garimpo ({ "AAAA-MM": { "total": ..., "execucoes": [...] } }); corrija antes de coletar`);
+  let g = {};
+  if (existsSync(arq)) {
+    g = ler(arq, "o registro de gastos");
+    const ok = g && typeof g === "object" && !Array.isArray(g) && Object.values(g).every((m) => m && typeof m === "object" && Array.isArray(m.execucoes));
+    if (!ok) throw new Error(`${arq} não está no formato do garimpo ({ "AAAA-MM": { "total": ..., "execucoes": [...] } }); corrija antes de coletar`);
+  }
+  for (const f of avulsos()) {
+    const ex = lerAvulso(f);
+    const atual = execucoes(g).find((x) => x.id === ex.id);
+    if (!atual || String(ex.atualizado_em ?? "") > String(atual.atualizado_em ?? "")) registrar(g, ex);
+  }
   return g;
 }
 const execucoes = (g) => Object.values(g).flatMap((m) => m.execucoes);
+// Depois da partida, uma leitura que falha não pode derrubar o comando: vale o registro lido antes do POST.
+function lerOu(g) {
+  try {
+    return lerGastos();
+  } catch {
+    return g;
+  }
+}
+
+// Execução que não coube no gastos.json (arquivo preso, disco cheio) fica num arquivo próprio ao lado,
+// gastos.pendente-<id>.json: o lerGastos junta e ela segue contando no teto até o gastos.json voltar a gravar.
+const AVULSO = /^gastos\.pendente-[A-Za-z0-9_]+\.json$/;
+function avulsos() {
+  let nomes;
+  try {
+    nomes = readdirSync(pastaDados());
+  } catch {
+    return [];
+  }
+  return nomes.filter((n) => AVULSO.test(n)).sort().map((n) => arquivo(n));
+}
+function lerAvulso(f) {
+  const ex = ler(f, "a execução anotada à parte");
+  if (!ex || typeof ex !== "object" || typeof ex.id !== "string" || !ex.id) throw new Error(`${f} não é uma execução do garimpo; corrija ou apague antes de coletar`);
+  return ex;
+}
+function anotarAvulso(exec) {
+  try {
+    writeFileSync(arquivo(`gastos.pendente-${String(exec.id).replace(/[^A-Za-z0-9]/g, "_")}.json`), `${JSON.stringify(exec)}\n`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Grava o registro, tentando de novo por alguns segundos quando o Windows segura o arquivo, e apaga os avulsos que já
+// entraram nele.
+async function gravarGastos(g) {
+  for (let i = 1; ; i++) {
+    try {
+      gravarJson(arqGastos(), g);
+      break;
+    } catch (e) {
+      if (!PRESO.has(e.code) || i >= 6) throw e;
+      await espera(400 * i);
+    }
+  }
+  const ids = new Set(execucoes(g).map((x) => x.id));
+  for (const f of avulsos()) {
+    try {
+      if (ids.has(lerAvulso(f).id)) rmSync(f, { force: true });
+    } catch {
+      // avulso ilegível fica: o lerGastos acusa
+    }
+  }
+}
+
+// Depois da partida, o registro nunca falha calado nem manda repetir: grava no gastos.json ou num avulso, ou avisa com
+// o id e o comando que acerta o registro depois (o baixar anota execução que ficou de fora).
+async function anotarExecucoes(g, execs) {
+  try {
+    await gravarGastos(g);
+    return [];
+  } catch (e) {
+    const fora = execs.filter((x) => !anotarAvulso(x));
+    console.error(`aviso: não deu para gravar o registro de gastos (${motivo(e)}).`);
+    if (!fora.length) {
+      console.error("A coleta ficou anotada num arquivo ao lado (gastos.pendente-*.json) e continua contando no teto do mês.");
+      return [];
+    }
+    for (const x of fora) {
+      console.error(`ATENÇÃO: a execução ${x.id} já começou (pode custar até US$ ${usd(x.teto)}) e não ficou anotada. NÃO rode o coletar de novo. Quando o arquivo estiver livre, rode ${comando(`baixar ${x.id} "${x.saida}"`)}: ele baixa os itens e anota o custo.`);
+    }
+    return fora;
+  }
+}
 const somar = (lista) => arred(lista.reduce((s, e) => s + (Number(e.custo) || 0), 0));
 
 // Grava ou atualiza pela id da execução (repetir não duplica) e refaz os totais.
 function registrar(g, exec) {
+  exec.atualizado_em ??= new Date().toISOString(); // o avulso mais novo que o registro vale sobre ele (lerGastos)
   for (const m of Object.values(g)) {
     const i = m.execucoes.findIndex((e) => e.id === exec.id);
     if (i >= 0) {
@@ -427,7 +591,7 @@ async function iniciarExecucao(ator, entrada, params) {
     }
     if (r.ok && j?.data?.id) return { run: j.data };
     if (r.ok || r.status >= 500) return { duvida: `resposta ${r.status} sem a execução` };
-    throw new Error(`a Apify recusou a coleta (erro ${r.status}): ${semSegredo(j?.error?.message ?? corpo.slice(0, 300))}`);
+    throw new Error(`a Apify recusou a coleta (erro ${r.status}): ${semSegredo(j?.error?.message ?? corpo).slice(0, 300)}`);
   }
 }
 
@@ -439,14 +603,58 @@ async function execucoesPerdidas(ator, desde, conhecidas) {
   return itens.filter((x) => x?.id && x.actId === info.id && !conhecidas.has(x.id) && (x.meta?.origin ?? "API") === "API");
 }
 
+// Um pedido só, com prazo. Falha de rede, tempo esgotado, 429 e 5xx são passageiros (e.passageiro): quem chama decide
+// se tenta de novo. O prazo vale para a conexão inteira, então uma rede parada não segura o comando além da espera.
+async function apifyGetPrazo(caminho, rotulo, prazoMs) {
+  let r, corpo;
+  try {
+    r = await fetch(`${API}${caminho}`, { headers: autorizacao(), signal: AbortSignal.timeout(Math.max(1000, prazoMs)) });
+    corpo = await r.text();
+  } catch (e) {
+    throw Object.assign(new Error(`falha de rede em ${rotulo} (${e?.cause?.code || e?.name || e?.message || e})`), { passageiro: true });
+  }
+  let j = null;
+  try {
+    j = JSON.parse(corpo);
+  } catch {
+    // o status decide
+  }
+  if (r.ok && j) return j;
+  const err = new Error(`erro ${r.status} em ${rotulo}: ${semSegredo(JSON.stringify(j?.error ?? j ?? corpo)).slice(0, 400)}`);
+  if (r.status === 429 || r.status >= 500 || r.ok) err.passageiro = true;
+  throw err;
+}
+async function apifyGetTentando(caminho, rotulo, prazoMs, tentativas = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      return await apifyGetPrazo(caminho, rotulo, prazoMs);
+    } catch (e) {
+      if (!e.passageiro || i >= tentativas) throw e;
+      await espera(i * 3000);
+    }
+  }
+}
+
+// Acompanha até o fim da espera. Erro passageiro vira aviso e nova tentativa; no fim do prazo devolve o último estado
+// conhecido, e o concluirExecucao cai no caminho de pendente (código 2, com o baixar).
 async function acompanhar(id, esperaS) {
   const fim = Date.now() + esperaS * 1000;
-  let aviso = Date.now();
+  let aviso = Date.now(), ultimo = null;
   for (;;) {
     const antes = Date.now();
     const w = Math.max(0, Math.min(60, Math.ceil((fim - antes) / 1000)));
-    const run = (await apifyGet(`/actor-runs/${encodeURIComponent(id)}?waitForFinish=${w}`, `execução ${id}`)).data;
+    let run;
+    try {
+      run = (await apifyGetPrazo(`/actor-runs/${encodeURIComponent(id)}?waitForFinish=${w}`, `execução ${id}`, Math.min((w + 20) * 1000, fim - antes + 20_000))).data;
+    } catch (e) {
+      if (!e.passageiro) throw e;
+      if (Date.now() >= fim) return ultimo ?? { id, status: "SEM RESPOSTA", semResposta: true };
+      console.error(`execução ${id}: ${e.message}; tento de novo (ela continua rodando na Apify)`);
+      await espera(Math.min(5000, Math.max(0, fim - Date.now())));
+      continue;
+    }
     if (!run?.status) throw new Error(`a Apify respondeu sem o estado da execução ${id}`);
+    ultimo = run;
     if (TERMINAIS.has(run.status) || w === 0 || Date.now() >= fim) return run;
     if (Date.now() - aviso >= 60_000) {
       console.error(`execução ${id}: ainda ${run.status}`);
@@ -460,7 +668,7 @@ async function baixarItens(datasetId) {
   const itens = [];
   for (let offset = 0; ; offset += PAGINA_ITENS) {
     const p = new URLSearchParams({ format: "json", offset: String(offset), limit: String(PAGINA_ITENS) });
-    const pagina = await apifyGet(`/datasets/${encodeURIComponent(datasetId)}/items?${p}`, "itens da coleta");
+    const pagina = await apifyGetTentando(`/datasets/${encodeURIComponent(datasetId)}/items?${p}`, "itens da coleta", 120_000);
     if (!Array.isArray(pagina)) throw new Error("a Apify devolveu os itens num formato inesperado (não é uma lista)");
     for (const it of pagina) itens.push(it);
     if (pagina.length < PAGINA_ITENS) return { itens, completo: true };
@@ -472,37 +680,105 @@ async function baixarItens(datasetId) {
 async function concluirExecucao(id, saida, esperaS) {
   const run = await acompanhar(id, esperaS);
   if (!TERMINAIS.has(run.status)) {
-    console.log(`a execução ${id} ainda está rodando (${run.status}): ela continua na Apify e fica registrada como pendente, contada pelo teto.`);
+    const como = run.semResposta ? "a Apify não respondeu até o fim da espera (rede)" : `ainda está rodando (${run.status})`;
+    console.log(`a execução ${id}: ${como}. Ela continua na Apify e fica registrada como pendente, contada pelo teto. NÃO rode o coletar de novo.`);
     console.log(`Para pegar os itens quando terminar: ${comando(`baixar ${id} "${saida}"`)}`);
     process.exitCode = 2;
     return;
   }
-  const { itens, completo } = run.defaultDatasetId ? await baixarItens(run.defaultDatasetId) : { itens: [], completo: true };
+  let itens = [], completo = true, erroBaixar = null;
+  if (run.defaultDatasetId) {
+    try {
+      ({ itens, completo } = await baixarItens(run.defaultDatasetId));
+    } catch (e) {
+      erroBaixar = e;
+    }
+  }
+  if (erroBaixar) {
+    // terminou, mas os itens não vieram: o custo é anotado e a execução segue pendente (o baixar pega os itens depois)
+    await comTrava(arqGastos(), async () => {
+      const g = lerGastos();
+      const atual = execucoes(g).find((e) => e.id === id);
+      const c = custoFinal(run, atual?.teto ?? null);
+      registrar(g, { id, custo: c.custo, estimado: c.estimado, estado: "pendente", status_apify: run.status, ...(atual ? {} : { ator: run.actId ? `ator ${run.actId}` : "?", data: hoje(), saida, anotada_depois: true }) });
+      try {
+        await gravarGastos(g);
+      } catch {
+        // o aviso abaixo manda o baixar, que anota de novo
+      }
+    }).catch(() => {});
+    console.log(`a execução ${id} terminou (${run.status}), mas os itens não baixaram: ${erroBaixar.message}. NÃO rode o coletar de novo. Para pegar os itens: ${comando(`baixar ${id} "${saida}"`)}`);
+    process.exitCode = 2;
+    return;
+  }
   const sucesso = run.status === "SUCCEEDED";
-  if (sucesso || itens.length) gravarJson(saida, itens);
-  const custo = await comTrava(arqGastos(), async () => {
-    const g = lerGastos();
-    const atual = execucoes(g).find((e) => e.id === id);
-    if (!atual) return null;
-    const c = custoFinal(run, atual.teto);
-    registrar(g, { id, custo: c.custo, estimado: c.estimado, estado: estadoDe(run.status), status_apify: run.status, itens: itens.length });
-    gravarJson(arqGastos(), g);
-    return c;
-  });
-  const textoCusto = custo ? `custo US$ ${usd(custo.custo)}${custo.estimado ? " (a Apify não informou: contado pelo teto)" : ""}` : "execução fora do registro do garimpo: o custo dela não entra no teto do mês";
+  // A execução já foi paga: falha ao gravar os itens ou o registro vira aviso com o baixar, nunca "rode de novo".
+  let erroItens = null;
+  if (sucesso || itens.length) {
+    try {
+      gravarJson(saida, itens);
+    } catch (e) {
+      erroItens = e;
+    }
+  }
+  let custo = null, erroRegistro = null;
+  try {
+    custo = await comTrava(arqGastos(), async () => {
+      const g = lerGastos();
+      const atual = execucoes(g).find((e) => e.id === id);
+      const tetoRun = Number(run.options?.maxTotalChargeUsd);
+      const teto = atual?.teto ?? (Number.isFinite(tetoRun) ? tetoRun : null);
+      const c = custoFinal(run, teto);
+      const dados = { id, custo: c.custo, estimado: c.estimado, estado: estadoDe(run.status), status_apify: run.status, itens: itens.length };
+      // Execução que ficou fora do registro (gravação que falhou na partida) entra agora, para contar no teto do mês.
+      if (!atual) Object.assign(dados, { ator: run.actId ? `ator ${run.actId}` : "?", teto, data: hoje(Number.isNaN(new Date(run.startedAt ?? "").getTime()) ? new Date() : new Date(run.startedAt)), dataset: run.defaultDatasetId ?? null, saida, anotada_depois: true });
+      registrar(g, dados);
+      try {
+        await gravarGastos(g);
+      } catch (e) {
+        if (!anotarAvulso({ ...(atual ?? {}), ...dados })) throw e;
+        console.error(`aviso: não deu para gravar o registro de gastos (${motivo(e)}); o custo ficou anotado num arquivo ao lado e conta no teto do mês.`);
+      }
+      return { ...c, nova: !atual };
+    });
+  } catch (e) {
+    erroRegistro = e;
+  }
+  const textoCusto = erroRegistro
+    ? `o custo não foi anotado (${motivo(erroRegistro)})`
+    : `custo US$ ${usd(custo.custo)}${custo.estimado ? " (a Apify não informou: contado pelo teto)" : ""}${custo.nova ? " · anotada agora no registro" : ""}`;
+  const gravados = erroItens ? `os ${itens.length} itens NÃO foram gravados em ${saida} (${motivo(erroItens)})` : null;
   if (sucesso) {
-    console.log(`itens gravados: ${itens.length} em ${saida} · ${textoCusto} · execução ${id}`);
+    console.log(`${gravados ?? `itens gravados: ${itens.length} em ${saida}`} · ${textoCusto} · execução ${id}`);
   } else {
     const msg = run.statusMessage ? ` (${String(run.statusMessage).slice(0, 200)})` : "";
-    console.log(`a execução ${id} terminou como ${run.status}${msg}: ${itens.length ? `itens PARCIAIS gravados: ${itens.length} em ${saida}` : `nenhum item; ${saida} não foi gravado`} · ${textoCusto}`);
+    console.log(`a execução ${id} terminou como ${run.status}${msg}: ${gravados ?? (itens.length ? `itens PARCIAIS gravados: ${itens.length} em ${saida}` : `nenhum item; ${saida} não foi gravado`)} · ${textoCusto}`);
     process.exitCode = itens.length ? 2 : 1;
+  }
+  if (erroItens || erroRegistro) {
+    console.log(`A execução já foi paga: NÃO rode o coletar de novo. Feche o programa que está usando o arquivo e rode ${comando(`baixar ${id} "${saida}"`)}: ele baixa os itens de novo e acerta o registro, sem nova cobrança.`);
+    process.exitCode = 2;
   }
   if (!completo) {
     console.log(`aviso: parei em ${itens.length} itens; o resto ficou na Apify`);
     process.exitCode = 2;
   }
-  const cfg = configGarimpo(), m = resumoMes(lerGastos());
-  console.log(`gasto do mês (${m.mes}): US$ ${usd(m.total)} de US$ ${usd(cfg.teto_mensal_usd)}`);
+  try {
+    const cfg = configGarimpo(), m = resumoMes(lerGastos());
+    console.log(`gasto do mês (${m.mes}): US$ ${usd(m.total)} de US$ ${usd(cfg.teto_mensal_usd)}`);
+  } catch (e) {
+    console.log(`(resumo do mês indisponível agora: ${motivo(e)})`);
+  }
+}
+
+// Depois da partida, qualquer erro (rede, Apify, disco) sai com código 2, o aviso e o baixar: a execução já foi paga.
+async function concluirOuAvisar(id, saida, esperaS) {
+  try {
+    await concluirExecucao(id, saida, esperaS);
+  } catch (e) {
+    console.log(`erro ao acompanhar a execução ${id}: ${semSegredo(e.message)}. Ela já começou e continua na Apify: NÃO rode o coletar de novo. Para pegar os itens e acertar o registro: ${comando(`baixar ${id} "${saida}"`)}`);
+    process.exitCode = 2;
+  }
 }
 
 function aplicarLista(entrada, valor) {
@@ -538,12 +814,20 @@ async function cmdColetar(pos, op) {
       throw new Error(`recusado antes de rodar: em ${mes} o garimpo já conta US$ ${usd(total)} e esta coleta pode custar até US$ ${usd(teto)}, o que passa do teto do mês (US$ ${usd(cfg.teto_mensal_usd)}). Para seguir, a pessoa aumenta teto_mensal_usd em ${cfg.arq}; coletas pendentes contam pelo teto até o ${comando("gastos --atualizar")}.`);
     }
     tokenApify();
+    // Antes de gastar, confere que o registro grava: arquivo preso falha aqui, quando nada foi cobrado.
+    try {
+      await gravarGastos(g);
+    } catch (e) {
+      throw new Error(`${e.message} (nada foi cobrado: a coleta não começou)`);
+    }
     console.error(`gasto do mês: US$ ${usd(total)} de US$ ${usd(cfg.teto_mensal_usd)} · esta coleta: até US$ ${usd(teto)}`);
     const t0 = Date.now();
     const r = await iniciarExecucao(ator, entrada, params);
     if (r.run) {
-      registrar(g, novaExecucao(r.run, ator, teto, saida));
-      gravarJson(arqGastos(), g);
+      const exec = novaExecucao(r.run, ator, teto, saida);
+      const g2 = lerOu(g); // relê: nada de gravar por cima do que outro comando anotou
+      registrar(g2, exec);
+      await anotarExecucoes(g2, [exec]);
       return r.run;
     }
     let achadas;
@@ -553,12 +837,15 @@ async function cmdColetar(pos, op) {
       throw new Error(`a Apify não confirmou a coleta (${r.duvida}) e não deu para conferir se ela começou (${e.message}). Antes de repetir, olhe em https://console.apify.com/actors/runs: repetir agora pode cobrar duas vezes.`);
     }
     if (!achadas.length) throw new Error(`a Apify não confirmou a coleta (${r.duvida}) e nenhuma execução nova apareceu na conta: pode repetir o comando.`);
-    for (const x of achadas) registrar(g, novaExecucao(x, ator, teto, saida));
-    gravarJson(arqGastos(), g);
-    throw new Error(`a Apify não confirmou a coleta (${r.duvida}), mas ${achadas.length === 1 ? "esta execução começou" : "estas execuções começaram"}: ${achadas.map((x) => x.id).join(", ")} (registradas como pendentes, contadas pelo teto). Para pegar os itens: ${comando(`baixar <id> "${saida}"`)}`);
+    const novas = achadas.map((x) => novaExecucao(x, ator, teto, saida));
+    const g2 = lerOu(g);
+    for (const x of novas) registrar(g2, x);
+    const fora = await anotarExecucoes(g2, novas);
+    const estado = fora.length ? "uma ou mais NÃO ficaram anotadas (veja o aviso acima)" : "registradas como pendentes, contadas pelo teto";
+    throw new Error(`a Apify não confirmou a coleta (${r.duvida}), mas ${achadas.length === 1 ? "esta execução começou" : "estas execuções começaram"}: ${achadas.map((x) => x.id).join(", ")} (${estado}). NÃO rode o coletar de novo. Para pegar os itens: ${comando(`baixar <id> "${saida}"`)}`);
   });
   console.error(`execução ${run.id} iniciada (teto US$ ${usd(teto)}); acompanho até ${Math.round(esperaS)} s`);
-  await concluirExecucao(run.id, saida, esperaS);
+  await concluirOuAvisar(run.id, saida, esperaS);
 }
 
 async function cmdBaixar(pos, op) {
@@ -567,7 +854,7 @@ async function cmdBaixar(pos, op) {
   if (!ID_EXECUCAO.test(id)) throw new Error(`id de execução inválido: ${id}`);
   const esperaS = op["espera-max"] !== undefined ? numero(op["espera-max"], "--espera-max") : ESPERA_PADRAO_S;
   tokenApify();
-  await concluirExecucao(id, resolve(saidaArq), esperaS);
+  await concluirOuAvisar(id, resolve(saidaArq), esperaS);
 }
 
 async function cmdGastos(pos, op) {
@@ -594,7 +881,7 @@ async function cmdGastos(pos, op) {
           const itens = estavaPendente && run.status === "SUCCEEDED" && atual.saida ? `; itens: ${comando(`baixar ${id} "${atual.saida}"`)}` : "";
           console.log(`${id} (${atual.ator}): ${run.status}, custo US$ ${usd(c.custo)}${c.estimado ? " (a Apify não informou: segue o teto)" : ""}${itens}`);
         }
-        gravarJson(arqGastos(), g);
+        await gravarGastos(g);
       });
     }
   }
@@ -620,13 +907,13 @@ async function cmdGastos(pos, op) {
 // ---------- rodada ----------
 
 function cmdRodada(pos) {
-  configGarimpo();
   const base = join(pastaDados(), "rodadas");
   if (pos.length < 2) {
     const nomes = existsSync(base) ? readdirSync(base, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().reverse() : [];
     console.log(nomes.length ? nomes.map((n) => join(base, n)).join("\n") : `nenhuma rodada ainda em ${base}`);
     return;
   }
+  configGarimpo({ criar: true }); // a primeira rodada cria o config.json com os padrões, para a pessoa ajustar o teto
   const pasta = join(base, `${hoje()}-${slug(pos.slice(1).join(" "))}`);
   const nova = !existsSync(pasta);
   mkdirSync(pasta, { recursive: true });
@@ -699,6 +986,10 @@ function cmdNomes(pos, op) {
     }
   }
   gravarJson(saida, unicos);
+  if (itens > 0 && !unicos.length && !invalidos && !excluidos.size) {
+    console.log(`ATENÇÃO: nenhum nome de usuário reconhecido em ${itens} itens. O formato da saída do ator pode ter mudado: mostre ao Claude um item de ${arqs[0]}.`);
+    process.exitCode = 2;
+  }
   console.log(`nomes únicos: ${unicos.length} (de ${itens} itens, ${arqs.length} arquivo${arqs.length > 1 ? "s" : ""}) · repetições: ${repetidos} · inválidos: ${invalidos} · excluídos: ${excluidos.size} · salvo em ${saida}`);
 }
 
@@ -917,6 +1208,11 @@ function cmdPeneirar(pos, op) {
     ficam.push(f);
   }
   gravarJson(saida, ficam);
+  const semDados = motivos.get("sem dados (erro da coleta ou perfil que não existe)") ?? 0;
+  if (perfis.length > 0 && semDados === perfis.length) {
+    console.log(`ATENÇÃO: nenhum dos ${perfis.length} perfis foi reconhecido. O formato da saída da Apify pode ter mudado: mostre ao Claude um item de ${entradaArq}.`);
+    process.exitCode = 2;
+  }
   const saiu = [...motivos].map(([m, n]) => `${m}: ${n}`).join(" · ");
   console.log(`ficaram: ${ficam.length} de ${perfis.length} perfis · salvo em ${saida}`);
   console.log(saiu ? `saíram: ${saiu}` : "nenhum saiu");
@@ -1325,28 +1621,41 @@ export async function abrirPagina(endereco, { permitir = ipPublico, prazoMs = 10
   throw new Error("redirecionamentos demais");
 }
 
-function escolherEmail(lista, host) {
+// E-mail do domínio do site, ou com o @ ou o nome do perfil no endereço. Os outros podem ser de quem fez o site
+// (agência, freelancer): não são escolhidos, só anotados para a pessoa conferir.
+function escolherEmail(lista, host, f) {
   const doSite = lista.find((e) => {
     const d = e.split("@")[1];
     return d === host || d.endsWith(`.${host}`) || host.endsWith(`.${d}`);
   });
-  return doSite ?? lista[0] ?? null;
+  if (doSite) return { email: doSite, outros: [] };
+  const limpo = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const chaves = [f?.usuario, ...String(f?.nome ?? "").split(/\s+/)].map(limpo).filter((c) => c.length >= 4);
+  const doPerfil = lista.find((e) => chaves.some((c) => limpo(e).includes(c)));
+  if (doPerfil) return { email: doPerfil, outros: [] };
+  return { email: null, outros: lista };
 }
 
-async function emailNoSite(site, { permitir }) {
-  const falhas = [];
+async function emailNoSite(site, { permitir, f }) {
+  const falhas = [], outros = new Set();
   const casa = await abrirPagina(site, { permitir });
   const host = semWww(new URL(casa.url).hostname);
-  const daCasa = escolherEmail(emailsDaPagina(casa.html), host);
-  if (daCasa) return { email: daCasa, fonte: `site ${casa.url}` };
+  const daCasa = escolherEmail(emailsDaPagina(casa.html), host, f);
+  if (daCasa.email) return { email: daCasa.email, fonte: `site ${casa.url}` };
+  daCasa.outros.forEach((e) => outros.add(e));
   for (const link of linksDeContato(casa.html, casa.url, host)) {
     const pagina = await abrirPagina(link, { permitir, mesmoHost: host }).catch((e) => ({ erro: e }));
     if (pagina.erro) {
       falhas.push(`${link}: ${pagina.erro.message}`);
       continue;
     }
-    const achado = escolherEmail(emailsDaPagina(pagina.html), host);
-    if (achado) return { email: achado, fonte: `site ${pagina.url}` };
+    const achado = escolherEmail(emailsDaPagina(pagina.html), host, f);
+    if (achado.email) return { email: achado.email, fonte: `site ${pagina.url}` };
+    achado.outros.forEach((e) => outros.add(e));
+  }
+  if (outros.size) {
+    const lista = [...outros].slice(0, 3).join(", ");
+    return { email: "", fonte: "", obs: `só e-mail de outro domínio no site ${casa.url} (${lista}): pode ser de quem fez o site; confira antes de usar`, outros: [...outros] };
   }
   return { email: "", fonte: "", obs: `nada no site ${casa.url}${falhas.length ? ` (${falhas.join("; ")})` : ""}` };
 }
@@ -1369,7 +1678,7 @@ export async function buscarEmail(f, { semSite = false, permitir = ipPublico } =
   const site = (f.sites ?? []).find(siteDeVerdade);
   if (!site) return { email: "", fonte: "", obs: f.sites?.length ? "só link de rede social ou de mensagem" : "sem link na bio" };
   try {
-    return await emailNoSite(site, { permitir });
+    return await emailNoSite(site, { permitir, f });
   } catch (e) {
     return { email: "", fonte: "", obs: `${e.recusado ? "recusado" : "falhou"}: ${e.message}`, recusado: e.recusado === true, falhou: e.recusado !== true };
   }
@@ -1405,8 +1714,10 @@ async function cmdEmails(pos, op) {
   for (const [i, l] of alvos.entries()) {
     if (!l || typeof l !== "object" || Array.isArray(l) || !usuarioValido(l.usuario)) throw new Error(`${saida}, item ${i + 1}: sem usuario válido; nada foi gravado`);
   }
-  const buscar = alvos.filter((l) => !texto(l.email) && (notaMin === null || (typeof l.nota === "number" && l.nota >= notaMin)));
-  console.error(`perfis para procurar: ${buscar.length}${semSite ? " (sem abrir sites)" : ""}`);
+  const contatos = lerContatos().usuarios;
+  const sairam = alvos.filter((l) => contatos[usuarioValido(l.usuario)]?.saiu).length;
+  const buscar = alvos.filter((l) => !texto(l.email) && !contatos[usuarioValido(l.usuario)]?.saiu && (notaMin === null || (typeof l.nota === "number" && l.nota >= notaMin)));
+  console.error(`perfis para procurar: ${buscar.length}${semSite ? " (sem abrir sites)" : ""}${sairam ? ` · fora, porque pediram para não ser contatados: ${sairam}` : ""}`);
   const resultados = await emParalelo(buscar, 6, async (l) => {
     const u = usuarioValido(l.usuario);
     const r = await buscarEmail(perfis.get(u), { semSite });
@@ -1418,6 +1729,8 @@ async function cmdEmails(pos, op) {
     const r = resultados[i];
     l.email = r.email;
     l.email_fonte = r.fonte;
+    if (r.outros?.length) l.email_obs = r.obs;
+    else delete l.email_obs;
     if (!r.email) conta.sem++;
     else conta[r.fonte.split(" ")[0]]++;
     if (r.recusado) conta.recusados++;
@@ -1433,14 +1746,21 @@ async function cmdEmails(pos, op) {
 
 // ---------- leads para a planilha e a fila ----------
 
+// Quem pediu para não ser contatado (contatos.json) nunca entra; quem já foi abordado vem com o canal e a data.
 function lerLeads(arq) {
-  const saida = [];
+  const contatos = lerContatos().usuarios;
+  const saida = [], sairam = [];
   for (const [i, l] of lista(arq, "leads").entries()) {
     const usuario = usuarioValido(l?.usuario);
     if (!usuario) {
       console.error(`aviso: item ${i + 1} sem usuario válido; ficou de fora`);
       continue;
     }
+    if (contatos[usuario]?.saiu) {
+      sairam.push(usuario);
+      continue;
+    }
+    const canais = Object.entries(contatos[usuario]?.canais ?? {}).filter(([, d]) => d);
     const email = texto(l.email) ? emailValido(l.email) : "";
     if (email === null) console.error(`aviso: @${usuario}: e-mail "${texto(l.email)}" não parece um endereço de verdade; ficou de fora`);
     saida.push({
@@ -1450,8 +1770,10 @@ function lerLeads(arq) {
         .map((s) => ({ tipo: texto(s.tipo), texto: texto(s.texto), citacao: texto(s.citacao), fonte: texto(s.fonte) })),
       email: email ?? "", email_fonte: email ? texto(l.email_fonte) : "", dm: texto(l.dm),
       email_assunto: texto(l.email_assunto), email_corpo: texto(l.email_corpo),
+      abordado: canais.map(([c, d]) => `${c} ${d}`).join("; "),
     });
   }
+  if (sairam.length) console.error(`fora: ${sairam.length} pediram para não ser contatados (${sairam.slice(0, 10).map((u) => `@${u}`).join(", ")}${sairam.length > 10 ? ", ..." : ""})`);
   return saida.sort((a, b) => (b.nota ?? -1) - (a.nota ?? -1));
 }
 
@@ -1472,11 +1794,11 @@ function cmdPlanilha(pos) {
   const [, leadsArq, saidaArq] = pos;
   if (!leadsArq || !saidaArq || pos.length > 3) throw new Error(`uso: ${USO.planilha}`);
   const leads = lerLeads(resolve(leadsArq));
-  const cabecalho = ["nota", "usuario", "nome", "link", "seguidores", "motivo", "resumo", "sinais", "email", "email_fonte", "dm", "email_assunto", "email_corpo"];
+  const cabecalho = ["nota", "usuario", "nome", "link", "seguidores", "motivo", "resumo", "sinais", "email", "email_fonte", "dm", "email_assunto", "email_corpo", "abordado"];
   const linhas = [cabecalho.join(";")];
   for (const l of leads) {
     linhas.push([l.nota, l.usuario, l.nome, l.link, l.seguidores, l.motivo, l.resumo, l.sinais.map(sinalEmTexto).join(" | "), l.email,
-      l.email_fonte, l.dm, l.email_assunto, l.email_corpo].map(celula).join(";"));
+      l.email_fonte, l.dm, l.email_assunto, l.email_corpo, l.abordado].map(celula).join(";"));
   }
   const saida = resolve(saidaArq);
   gravarTexto(saida, `﻿${linhas.join("\r\n")}\r\n`);
@@ -1615,10 +1937,13 @@ function cmdFila(pos) {
   const [, leadsArq, saidaArq] = pos;
   if (!leadsArq || !saidaArq || pos.length > 3) throw new Error(`uso: ${USO.fila}`);
   const todos = lerLeads(resolve(leadsArq));
-  const comDm = todos.filter((l) => l.dm);
+  // A DM promete "não volto a escrever": quem já foi abordado, por qualquer canal, sai da fila.
+  const abordados = todos.filter((l) => l.abordado);
+  const comDm = todos.filter((l) => l.dm && !l.abordado);
+  const semDm = todos.filter((l) => !l.dm && !l.abordado).length;
   const saida = resolve(saidaArq);
   gravarTexto(saida, paginaFila(comDm, { titulo: `Fila de abordagem: ${basename(dirname(saida))}`, gerado: hoje() }));
-  console.log(`cartões: ${comDm.length} em ${saida} (abre no navegador)${todos.length > comDm.length ? ` · leads sem DM, fora da fila: ${todos.length - comDm.length}` : ""}`);
+  console.log(`cartões: ${comDm.length} em ${saida} (abre no navegador)${semDm ? ` · leads sem DM, fora da fila: ${semDm}` : ""}${abordados.length ? ` · já abordados, fora da fila: ${abordados.length}` : ""}`);
 }
 
 // ---------- comandos ----------

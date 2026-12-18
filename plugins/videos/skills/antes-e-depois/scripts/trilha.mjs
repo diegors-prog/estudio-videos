@@ -58,6 +58,11 @@ async function catalogo() {
   const lib = join(skill, "audio", "scripts", "lib", "heygen.mjs");
   if (!existsSync(lib)) throw new Error(`A media-use instalada não tem audio/scripts/lib/heygen.mjs (${skill}). Atualize as skills da HyperFrames.`);
   const mod = await import(pathToFileURL(lib).href);
+  // A media-use é de terceiros: se as funções mudaram de nome, dizer isso, em vez de um TypeError em inglês.
+  const faltando = ["heygenAuthHeaders", "searchSounds", "downloadTo"].filter((f) => typeof mod[f] !== "function");
+  if (faltando.length) {
+    throw new Error(`A media-use instalada mudou por dentro (não tem ${faltando.join(" nem ")} em ${lib}), e o catálogo da HeyGen não dá para usar daqui. Use uma música baixada da Pixabay Music com: trilha.mjs usar <arquivo> <projeto>`);
+  }
   let headers;
   try {
     headers = mod.heygenAuthHeaders();

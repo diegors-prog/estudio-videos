@@ -8,8 +8,19 @@
 //
 // Mantém os outros campos que já estiverem no arquivo. Recusa pasta dentro do OneDrive/iCloud ou do próprio plugin,
 // a não ser com --mesmo-assim (as regras ficam em antes-e-depois/scripts/lib/config.mjs, as mesmas da video-de-texto).
-import { existsSync, mkdirSync } from "node:fs";
-import { CONFIG, PASTA_PADRAO, conferirPastaNova, expandir, gravarConfig, lerConfig, pastaRamos, pastaTrabalho, ramosDaPessoa } from "../../antes-e-depois/scripts/lib/config.mjs";
+//
+// Trocar de pasta quando a atual tem dados da pessoa (clientes/, conteudo/, ramos/) é recusado: as skills deixariam de
+// ler esses dados, e o garimpo esqueceria quem pediu para não ser contatado. A troca passa com uma das duas:
+//   --mover    leva essas pastas para a nova (recusa se já existirem lá com arquivos; entre discos, copia, confere e
+//              guarda a antiga como <nome>.movido-<data>); se algo falhar no meio, desfaz e não troca nada
+//   --deixar   troca mesmo assim: os dados ficam na pasta antiga e deixam de ser lidos (decisão da pessoa)
+import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, rmdirSync, statSync } from "node:fs";
+import { isAbsolute, join, relative } from "node:path";
+import {
+  CONFIG, PASTA_PADRAO, PASTAS_DE_DADOS, conferirPastaNova, dadosNaPasta, expandir, gravarConfig, lerConfig, mesmaPasta, pastaRamos, pastaTrabalho,
+  ramosDaPessoa,
+} from "../../antes-e-depois/scripts/lib/config.mjs";
+import { lerJson } from "../../antes-e-depois/scripts/lib/projeto.mjs";
 
 function mostrar(json) {
   const c = lerConfig();
@@ -25,18 +36,158 @@ function mostrar(json) {
     console.log(`nenhuma pasta guardada ainda. Sugestão: ${PASTA_PADRAO}\nPara guardar: node pasta_trabalho.mjs --definir "<pasta>"`);
     return;
   }
-  console.log(`pasta de trabalho: ${guardada}${r.existe ? "" : " (ainda não existe)"}`);
+  console.log(`pasta de trabalho: ${guardada}${r.existe ? "" : " (não existe: foi movida, apagada ou está num disco desconectado)"}`);
   const lista = [...ramos.guias.map((n) => `${n}.md`), ...ramos.pacotes.map((n) => `${n}.mjs`)];
   console.log(`ramos criados por você: ${ramos.pasta}${lista.length ? ` (${lista.join(", ")})` : " (nenhum ainda)"}`);
 }
 
-function definir(p, mesmoAssim) {
+const dentro = (pai, filho) => {
+  const rel = relative(pai, filho);
+  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+};
+
+// nome livre para guardar a original depois de copiar entre discos: <nome>.movido-<data>, -2, -3...
+function nomeGuardado(de) {
+  const base = `${de}.movido-${hojeLocal()}`;
+  if (!existsSync(base)) return base;
+  for (let i = 2; ; i++) if (!existsSync(`${base}-${i}`)) return `${base}-${i}`;
+}
+
+// quantos pediram para não ser contatados, no registro do garimpo (null se não dá para ler)
+function sairam(pasta) {
+  try {
+    const c = lerJson(join(pasta, "clientes", "contatos.json"));
+    return Object.values(c?.usuarios ?? {}).filter((u) => u?.saiu).length;
+  } catch {
+    return null;
+  }
+}
+
+function descrever(antiga, dados) {
+  return dados.map((n) => {
+    let extra = "";
+    if (n === "clientes") {
+      const s = sairam(antiga);
+      if (s) extra = ` (${s} ${s === 1 ? "pessoa pediu" : "pessoas pediram"} para não ser contatada${s === 1 ? "" : "s"})`;
+    }
+    return `  - ${join(antiga, n)}: ${PASTAS_DE_DADOS[n]}${extra}`;
+  }).join("\n");
+}
+
+// arquivos e bytes de uma pasta, para conferir a cópia entre discos
+function medir(pasta) {
+  let arquivos = 0, bytes = 0;
+  for (const e of readdirSync(pasta, { withFileTypes: true, recursive: true })) {
+    if (!e.isFile()) continue;
+    arquivos++;
+    bytes += statSync(join(e.parentPath ?? e.path, e.name)).size;
+  }
+  return { arquivos, bytes };
+}
+
+function hojeLocal() {
+  const d = new Date(), z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+
+// Move as pastas de dados. Mesmo disco: renomear (instantâneo). Outro disco: copiar, conferir e renomear a antiga para
+// <nome>.movido-<data> (nada é apagado). Se uma falhar, desfaz as que já foram e não troca a pasta guardada.
+function moverDados(antiga, nova, dados) {
+  const dentroDeDados = dados.find((n) => dentro(join(antiga, n), nova));
+  if (dentroDeDados) throw new Error(`a pasta nova fica dentro de ${join(antiga, dentroDeDados)}, que é uma das pastas a mover; nada foi movido. Escolha uma pasta fora dela.`);
+  const conflitos = dados.filter((n) => existsSync(join(nova, n)) && readdirSync(join(nova, n)).length > 0);
+  if (conflitos.length) {
+    throw new Error(`a pasta nova já tem ${conflitos.map((n) => `${n}/`).join(", ")} com arquivos; para não misturar nem sobrescrever, nada foi movido. Junte as pastas à mão ou escolha outra pasta nova.`);
+  }
+  const feitos = [];
+  let emCopia = null; // cópia que este comando está fazendo agora (apagada se falhar: o original fica)
+  try {
+    for (const n of dados) {
+      const de = join(antiga, n), para = join(nova, n);
+      if (existsSync(para)) rmdirSync(para); // pasta vazia no caminho (o conflito com arquivos foi recusado acima)
+      try {
+        renameSync(de, para);
+        feitos.push({ tipo: "renomeada", de, para });
+      } catch (e) {
+        if (e.code !== "EXDEV") throw e;
+        emCopia = para;
+        const antes = medir(de);
+        cpSync(de, para, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true });
+        const depois = medir(para);
+        if (antes.arquivos !== depois.arquivos || antes.bytes !== depois.bytes) {
+          throw new Error(`a cópia de ${de} não conferiu (${antes.arquivos} arquivos e ${antes.bytes} bytes na origem; ${depois.arquivos} e ${depois.bytes} na cópia)`);
+        }
+        const guardada = nomeGuardado(de);
+        renameSync(de, guardada);
+        emCopia = null;
+        feitos.push({ tipo: "copiada", de, para, guardada });
+      }
+    }
+  } catch (e) {
+    if (emCopia) rmSync(emCopia, { recursive: true, force: true });
+    const naoDesfeitos = [];
+    for (const f of feitos.reverse()) {
+      try {
+        if (f.tipo === "renomeada") renameSync(f.para, f.de);
+        else {
+          renameSync(f.guardada, f.de); // o original volta a valer...
+          rmSync(f.para, { recursive: true, force: true }); // ...e a cópia feita por este comando sai
+        }
+      } catch (d) {
+        naoDesfeitos.push(`${f.de} ficou em ${f.tipo === "renomeada" ? f.para : f.guardada} (${d.code ?? d.message})`);
+      }
+    }
+    const preso = ["EBUSY", "EPERM", "EACCES"].includes(e.code) ? " (um arquivo pode estar aberto em outro programa)" : "";
+    const estado = naoDesfeitos.length
+      ? `ATENÇÃO, não deu para desfazer tudo: ${naoDesfeitos.join("; ")}. Ponha essas pastas de volta em ${antiga} antes de usar as skills`
+      : "Desfiz o que já tinha movido";
+    throw new Error(`não deu para mover os dados: ${e.message}${preso}. ${estado}; a pasta de trabalho guardada continua ${antiga}.`);
+  }
+  return feitos;
+}
+
+function definir(p, { mesmoAssim, mover, deixar }) {
   const pasta = expandir(p);
   conferirPastaNova(pasta, mesmoAssim);
+  if (mover && deixar) throw new Error("use --mover ou --deixar, não os dois");
+  const antiga = pastaTrabalho();
+  const dados = antiga && !mesmaPasta(antiga, pasta) && existsSync(antiga) ? dadosNaPasta(antiga) : [];
+  if (dados.length && !mover && !deixar) {
+    throw new Error([
+      `a pasta de trabalho atual tem dados que as skills deixariam de ler se a pasta mudar para ${pasta}:`,
+      descrever(antiga, dados),
+      "Nada foi trocado. Repita com uma destas opções:",
+      `  --mover   leva essas pastas para ${pasta} (recomendado)`,
+      `  --deixar  troca mesmo assim; os dados ficam em ${antiga} e deixam de ser lidos${dados.includes("clientes") ? " (quem pediu para não ser contatado volta a aparecer nas próximas buscas do garimpo)" : ""}`,
+    ].join("\n"));
+  }
   mkdirSync(pasta, { recursive: true });
-  gravarConfig((c) => ({ ...c, pastaTrabalho: pasta }));
+  const feitos = dados.length && mover ? moverDados(antiga, pasta, dados) : [];
+  // Marca de onde ficam os dados do garimpo (garimpo.pasta): segue os dados movidos, adota o clientes/ que já existe
+  // na pasta nova e só é apagada com --deixar (começar do zero foi decisão da pessoa).
+  const clientesNova = join(pasta, "clientes");
+  let marca = null, avisoMarca = "";
+  gravarConfig((c) => {
+    const n = { ...c, pastaTrabalho: pasta };
+    const antes = typeof c.garimpo?.pasta === "string" ? expandir(c.garimpo.pasta) : null;
+    if (existsSync(clientesNova)) marca = clientesNova;
+    else if (deixar) marca = null;
+    else marca = antes;
+    if (marca && !mesmaPasta(marca, clientesNova)) avisoMarca = `aviso: os dados do garimpo estão em ${marca}${existsSync(marca) ? "" : " (que não existe mais)"}; o garimpo só volta a rodar com eles em ${clientesNova}, ou com --deixar para começar do zero.`;
+    const g = c.garimpo && typeof c.garimpo === "object" ? { ...c.garimpo } : {};
+    if (marca) g.pasta = marca;
+    else delete g.pasta;
+    if (Object.keys(g).length) n.garimpo = g;
+    else delete n.garimpo;
+    return n;
+  });
   console.log(`pasta de trabalho guardada: ${pasta}`);
   console.log(`(em ${CONFIG})`);
+  for (const f of feitos) {
+    console.log(f.tipo === "renomeada" ? `movida: ${f.de} -> ${f.para}` : `copiada e conferida: ${f.de} -> ${f.para} (a original ficou como ${f.guardada}; pode apagar depois de conferir)`);
+  }
+  if (dados.length && deixar) console.log(`aviso: os dados continuam em ${antiga} e não são mais lidos:\n${descrever(antiga, dados)}`);
+  if (avisoMarca) console.log(avisoMarca);
 }
 
 try {
@@ -44,9 +195,9 @@ try {
   const i = a.indexOf("--definir");
   if (i >= 0) {
     if (!a[i + 1] || a[i + 1].startsWith("--")) throw new Error('falta a pasta: --definir "<pasta>"');
-    definir(a[i + 1], a.includes("--mesmo-assim"));
+    definir(a[i + 1], { mesmoAssim: a.includes("--mesmo-assim"), mover: a.includes("--mover"), deixar: a.includes("--deixar") });
   } else if (a.includes("-h") || a.includes("--help")) {
-    console.log('Uso: node pasta_trabalho.mjs [--json] | --definir "<pasta>" [--mesmo-assim]');
+    console.log('Uso: node pasta_trabalho.mjs [--json] | --definir "<pasta>" [--mover | --deixar] [--mesmo-assim]');
   } else {
     mostrar(a.includes("--json"));
   }

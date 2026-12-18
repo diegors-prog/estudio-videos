@@ -14,7 +14,7 @@ Um plugin do Claude Code que produz vídeos verticais (1080x1920, para Reels, Ti
 - **vídeo de texto**: um texto vira um vídeo animado;
 - **preparar**: confere o computador, instala o que falta e faz um teste;
 - **roteiro**: o roteiro falado de um anúncio ou de um post, pelo método kishotenketsu, com folha de gravação;
-- **espião**: acha o que viralizou no seu nicho e disseca a forma de qualquer vídeo;
+- **espião**: acha o que viralizou no seu nicho (no YouTube) e disseca a forma de um vídeo (link do YouTube ou arquivo salvo);
 - **maestro**: conduz o conteúdo do seu Instagram, do vídeo viral ao post e de volta;
 - **assistir vídeo**: o Gemini assiste ao seu vídeo com som e aponta os defeitos antes de postar;
 - **garimpo**: acha clientes potenciais no Instagram e prepara a abordagem de cada um, que só sai com a sua aprovação
@@ -30,7 +30,7 @@ Um plugin do Claude Code que produz vídeos verticais (1080x1920, para Reels, Ti
 ## Instalar
 
 Os comandos vão num terminal (no Windows, PowerShell; no Mac, Terminal), fora do Claude Code. Confira antes a versão
-com `claude --version`; se o comando `claude plugin` não existir, atualize com `claude update` ou use o plano C.
+com `claude --version`; se o comando `claude plugin` não existir, atualize com `claude update`.
 Dentro do Claude Code, os mesmos comandos funcionam como `/plugin marketplace add ...` e `/plugin install ...`.
 
 Para copiar o caminho de uma pasta: no Windows, clique na pasta com Shift e o botão direito e escolha "Copiar como
@@ -59,19 +59,6 @@ Para conferir: `claude plugin list` deve mostrar `videos@estudio-videos` como en
 claude plugin marketplace add "<pasta>"
 claude plugin install videos@estudio-videos
 ```
-
-### Plano C: sem o comando de plugin
-
-Se a sua versão do Claude Code não tiver `claude plugin`, copie as pastas de `plugins/videos/skills/` (antes-e-depois,
-gerar-imagem, preparar, video-de-texto, roteiro, espiao, maestro, assistir-video e garimpo) para a pasta de skills do usuário:
-
-- Windows: `%USERPROFILE%\.claude\skills\`
-- Mac: `~/.claude/skills/` (a pasta `.claude` fica oculta no Finder; pelo Terminal, dentro da pasta extraída:
-  `mkdir -p ~/.claude/skills && cp -R plugins/videos/skills/* ~/.claude/skills/`)
-
-Todas precisam ficar lado a lado (umas usam os scripts das outras). Se já existir uma pasta com o mesmo nome, renomeie
-a antiga antes de copiar. Nesse caso os comandos não têm o prefixo `videos:` (por exemplo, `/preparar` em vez de
-`/videos:preparar`).
 
 ## Depois de instalar
 
@@ -117,7 +104,6 @@ salvar a minha chave do Gemini": ele cria o arquivo vazio, e você cola a chave 
 
 - Rota A: `claude plugin marketplace update estudio-videos` e depois `claude plugin update videos@estudio-videos`.
 - Rota B: troque o conteúdo da pasta pela versão nova (no mesmo lugar) e rode os mesmos dois comandos.
-- Plano C: copie as pastas de skill de novo, por cima das antigas.
 
 Feche e abra o Claude Code depois de atualizar. Seus projetos, os ramos novos que o Claude criar para você (em `ramos/`) e o conteúdo (roteiros, moldes e posts, em
 `conteudo/`) ficam na pasta de trabalho, fora do plugin: a atualização não mexe neles.
@@ -126,6 +112,8 @@ Feche e abra o Claude Code depois de atualizar. Seus projetos, os ramos novos qu
 
 **Na instalação:**
 
+- "Filename too long" ao instalar pelo GitHub (acontece com nome de usuário do Windows muito comprido): rode
+  `git config --global core.longpaths true` e repita o comando.
 - "claude não é reconhecido" ou "command not found": abra um terminal novo; se continuar, instale o Claude Code de novo
   pelo site oficial.
 - "a execução de scripts foi desabilitada neste sistema" (PowerShell): troque `claude` por `claude.cmd` no comando, ou

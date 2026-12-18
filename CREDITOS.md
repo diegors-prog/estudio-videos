@@ -7,8 +7,9 @@ Internacional (CC BY-NC 4.0)**. O texto completo está em [LICENSE](LICENSE).
 
 - **Pode:** usar, copiar, adaptar e repassar de graça, citando a autoria (diegors-prog) e a licença.
 - **Não pode:** vender o plugin, partes dele ou versões adaptadas, nem cobrar pelo acesso a eles.
-- **Permissão adicional do autor**, além da licença: use o plugin no seu próprio negócio para produzir os seus vídeos,
-  roteiros e materiais, inclusive com fins comerciais. Os vídeos e textos que você produz com ele são seus.
+- **Permissão adicional do autor**, além da licença: use o plugin para produzir vídeos, roteiros e materiais, para o
+  seu próprio negócio ou para clientes, inclusive cobrando pelo serviço (freelancer, agência). Os vídeos e textos que
+  você produz com ele são seus. O que continua proibido é vender ou cobrar pelo plugin em si.
 
 ## De terceiros, cada um com a própria licença
 

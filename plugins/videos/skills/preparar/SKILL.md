@@ -135,6 +135,12 @@ pasta dentro do OneDrive/iCloud ou do plugin; só use `--mesmo-assim` se a pesso
 Sem argumentos, o script mostra a pasta guardada e os ramos que a pessoa criou (em `<pasta>/ramos/`, que fica fora do
 plugin e sobrevive às atualizações).
 
+Trocar de pasta quando a atual já tem dados (`clientes/` do garimpo, `conteudo/`, `ramos/`) é recusado: a mensagem
+lista o que ficaria para trás, inclusive quantas pessoas pediram para não ser contatadas. Repita com `--mover`
+(recomendado: leva as pastas junto; entre discos, copia, confere e guarda a original como `<nome>.movido-<data>`; se
+algo falhar, desfaz tudo) ou com `--deixar`, só se a pessoa decidir começar do zero sabendo o que perde. Em computador
+novo, a pessoa copia a pasta de trabalho inteira antes: o `clientes/contatos.json` é a lista de quem pediu para sair.
+
 **Pronto quando:** "Pasta de trabalho" aparece OK no diagnóstico.
 
 ### 6. Contas

@@ -19,23 +19,33 @@ const a = process.argv.slice(2);
 const opt = (n, d) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : d; };
 const tem = (n) => a.includes(n);
 
+// A chave nunca aparece: toda mensagem passa por semSegredo, e chave com espaço ou quebra de linha é recusada antes de
+// ir para o cabeçalho (senão o próprio fetch a imprime no erro "invalid header value").
+let K = "";
+const semSegredo = (s) => { s = String(s ?? ""); return K ? s.split(K).join("***") : s; };
+function sair(msg) { console.error(semSegredo(msg)); process.exit(1); }
 function chave() {
-  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY.trim();
   const f = join(homedir(), ".config", "gemini", "chave.txt");
-  if (!existsSync(f)) sair(`sem chave: salve a chave do Google AI Studio em ${f} (ou na variável GEMINI_API_KEY)`);
-  const k = readFileSync(f, "utf8").replace(/^﻿/, "").trim();
-  if (!k) sair(`o arquivo ${f} está vazio`);
+  let k, origem;
+  if (process.env.GEMINI_API_KEY) { k = process.env.GEMINI_API_KEY; origem = "variável GEMINI_API_KEY"; }
+  else {
+    if (!existsSync(f)) sair(`sem chave: salve a chave do Google AI Studio em ${f} (ou na variável GEMINI_API_KEY)`);
+    k = readFileSync(f, "utf8"); origem = f;
+  }
+  k = k.replace(/^﻿/, "").trim();
+  if (!k) sair(`a chave do Gemini (${origem}) está vazia`);
+  if (/[^\x21-\x7e]/.test(k)) sair(`a chave do Gemini (${origem}) tem espaço, quebra de linha ou caractere invisível: deixe só a chave, numa linha (o valor não é mostrado)`);
   return k;
 }
-function sair(msg) { console.error(msg); process.exit(1); }
-const K = chave();
+K = chave();
+for (const ev of ["uncaughtException", "unhandledRejection"]) process.on(ev, (e) => sair(`erro: ${e?.message ?? e}`));
 const H = { "x-goog-api-key": K };
 
-async function json(r) { const t = await r.text(); try { return JSON.parse(t); } catch { return { erro_bruto: t.slice(0, 500) }; } }
+async function json(r) { const t = await r.text(); try { return JSON.parse(t); } catch { return { erro_bruto: semSegredo(t).slice(0, 500) }; } }
 async function chamar(url, init = {}) {
   const r = await fetch(url, { ...init, headers: { ...H, ...(init.headers || {}) } });
   const j = await json(r);
-  if (!r.ok) sair(`erro ${r.status} em ${url.replace(API, "")}: ${JSON.stringify(j.error || j).slice(0, 600)}`);
+  if (!r.ok) sair(`erro ${r.status} em ${url.replace(API, "")}: ${semSegredo(JSON.stringify(j.error || j)).slice(0, 600)}`);
   return j;
 }
 
@@ -52,14 +62,21 @@ const mime = TIPOS[extname(arq).toLowerCase()] || sair(`extensão não suportada
 const ehVideo = mime.startsWith("video/");
 
 // ---- pergunta ----
-const idioma = opt("--idioma", "pt");
+// --idioma pt | es (Argentina e Uruguai, com voseo; também es-AR, es-UY) | es-MX, es-CO... (sem voseo) | en; outro
+// código vai como veio, com aviso.
+const idioma = String(opt("--idioma", "pt")).trim();
+const [lingua, regiao] = idioma.toLowerCase().split(/[-_]/);
+const voseo = lingua === "es" && (!regiao || regiao === "ar" || regiao === "uy");
+const nomeIdioma = lingua === "pt" ? "português do Brasil" : lingua === "es" ? (voseo ? "espanhol (Argentina, voseo)" : `espanhol (${regiao.toUpperCase()}, sem voseo)`) : lingua === "en" ? "inglês" : `o idioma de código "${idioma}"`;
+const publicoTomadas = lingua === "es" ? (voseo ? "espanhol (a pessoa quer soar natural para argentinos, com voseo)" : `espanhol (a pessoa quer soar natural para o público de ${regiao.toUpperCase()})`) : nomeIdioma;
+if (!["pt", "es", "en"].includes(lingua)) process.stderr.write(`aviso: idioma "${idioma}" sem regra própria; vai para o Gemini como veio\n`);
 const roteiro = opt("--roteiro") ? JSON.parse(readFileSync(opt("--roteiro"), "utf8")) : null;
 const frases = roteiro ? (Array.isArray(roteiro) ? roteiro : roteiro.frases) : null;
 const textoRoteiro = frases ? frases.map((f) => `${f.id}: ${f.texto}`).join("\n") : "";
 let pergunta = opt("--pergunta");
 const modo = opt("--modo");
 if (modo === "revisar") {
-  pergunta = `Você é o revisor final de um anúncio em vídeo vertical, em ${idioma === "es" ? "espanhol (Argentina, voseo)" : "português do Brasil"}, antes de ir para o cliente. Assista e ESCUTE o vídeo inteiro e liste cada problema com o tempo (mm:ss.s), em ordem, nestas categorias:
+  pergunta = `Você é o revisor final de um anúncio em vídeo vertical, em ${nomeIdioma}, antes de ir para o cliente. Assista e ESCUTE o vídeo inteiro e liste cada problema com o tempo (mm:ss.s), em ordem, nestas categorias:
 1. Fala: palavra comida ou cortada, sílaba faltando, corte seco no meio da frase, frase que começa de repente (sem respiro), emenda audível, mudança brusca de volume ou de timbre entre frases, ruído, estalo, eco.
 2. Pronúncia: palavra mal pronunciada ou que soa estrangeira para um nativo; acento tônico errado (ex.: voseo "atendés", "mirás", "tocá").
 3. Sincronia: boca fora do som; imagem parada enquanto ele fala.
@@ -71,7 +88,7 @@ ${textoRoteiro ? `Roteiro esperado (o que deveria ser dito, frase a frase):\n${t
   const lista = JSON.parse(readFileSync(opt("--lista") || sair("--modo tomadas pede --lista lista.json"), "utf8"));
   const porFrase = {};
   for (const t of lista) (porFrase[t.id] ||= []).push(`tomada ${t.n}: de ${t.ini.toFixed(1)} s a ${(t.ini + t.dur).toFixed(1)} s`);
-  pergunta = `Este é o áudio bruto de uma gravação em ${idioma === "es" ? "espanhol (a pessoa quer soar natural para argentinos, com voseo)" : "português do Brasil"}, em que a pessoa repete cada frase do roteiro várias vezes. Para cada frase, compare as tomadas indicadas (tempos em segundos no arquivo) e escolha a melhor para um anúncio: pronúncia correta para um nativo (acento tônico, sons como "ción", "rr", voseo), fluidez sem tropeço nem palavra trocada, energia e entonação convincentes, final da frase inteiro.
+  pergunta = `Este é o áudio bruto de uma gravação em ${publicoTomadas}, em que a pessoa repete cada frase do roteiro várias vezes. Para cada frase, compare as tomadas indicadas (tempos em segundos no arquivo) e escolha a melhor para um anúncio: pronúncia correta para um nativo (acento tônico, sons como "ción", "rr", voseo), fluidez sem tropeço nem palavra trocada, energia e entonação convincentes, final da frase inteiro.
 Roteiro:\n${textoRoteiro}\n
 Tomadas por frase:\n${Object.entries(porFrase).map(([id, ts]) => `${id}: ${ts.join("; ")}`).join("\n")}\n
 Responda em tabela: frase | melhor tomada | por quê (1 linha) | problemas das outras (palavra e tempo). Depois liste as palavras que a pessoa pronuncia errado em todas as tomadas, se houver.`;
@@ -86,11 +103,11 @@ const ini = await fetch(`${API}/upload/v1beta/files`, {
   headers: { ...H, "X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start", "X-Goog-Upload-Header-Content-Length": String(n), "X-Goog-Upload-Header-Content-Type": mime, "Content-Type": "application/json" },
   body: JSON.stringify({ file: { display_name: basename(arq) } }),
 });
-if (!ini.ok) sair(`erro ${ini.status} ao iniciar o envio: ${(await ini.text()).slice(0, 400)}`);
+if (!ini.ok) sair(`erro ${ini.status} ao iniciar o envio: ${semSegredo(await ini.text()).slice(0, 400)}`);
 const urlEnvio = ini.headers.get("x-goog-upload-url");
 const fim = await fetch(urlEnvio, { method: "POST", headers: { "Content-Length": String(n), "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize" }, body: bytes });
 const info = await json(fim);
-if (!fim.ok || !info.file) sair(`erro ${fim.status} no envio: ${JSON.stringify(info).slice(0, 400)}`);
+if (!fim.ok || !info.file) sair(`erro ${fim.status} no envio: ${semSegredo(JSON.stringify(info)).slice(0, 400)}`);
 let arquivo = info.file;
 while (arquivo.state === "PROCESSING") { await new Promise((r) => setTimeout(r, 4000)); arquivo = await chamar(`${API}/v1beta/${arquivo.name}`); process.stderr.write("."); }
 if (arquivo.state !== "ACTIVE") sair(`o Google não processou o arquivo (estado ${arquivo.state})`);
@@ -111,7 +128,7 @@ const r = await chamar(`${API}/v1beta/models/${modelo}:generateContent`, {
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ contents: [{ role: "user", parts: [parte, { text: pergunta }] }] }),
 });
-const texto = (r.candidates?.[0]?.content?.parts || []).map((p) => p.text).filter(Boolean).join("\n") || JSON.stringify(r).slice(0, 2000);
+const texto = (r.candidates?.[0]?.content?.parts || []).map((p) => p.text).filter(Boolean).join("\n") || semSegredo(JSON.stringify(r)).slice(0, 2000);
 console.log(texto);
 if (opt("--saida")) writeFileSync(opt("--saida"), texto + "\n");
 const u = r.usageMetadata;

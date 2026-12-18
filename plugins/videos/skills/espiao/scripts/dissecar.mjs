@@ -114,7 +114,11 @@ function lerRadar(conta) {
 
 function pergunta(conta) {
   const radar = lerRadar(conta);
-  const idioma = IDIOMA_IDEIA[radar?.idioma] || IDIOMA_IDEIA.pt;
+  // "pt-BR", "es-AR" e afins valem pela língua; código sem regra vai como veio, com aviso (antes caía em português).
+  const codigo = String(radar?.idioma ?? "pt").trim();
+  const lingua = codigo.toLowerCase().split(/[-_]/)[0];
+  const idioma = IDIOMA_IDEIA[lingua] ?? `o idioma de código "${codigo}"`;
+  if (!IDIOMA_IDEIA[lingua]) console.error(`aviso: idioma "${codigo}" do radar sem regra própria; vai para o Gemini como veio`);
   const negocio = radar?.negocio || "um pequeno negócio";
   const publico = radar?.publico ? ` O público da conta: ${radar.publico}.` : "";
   const alvo = conta ? `a conta ${conta}${radar?.regiao ? ` (${radar.regiao})` : ""}` : "a conta da pessoa";
@@ -150,7 +154,10 @@ export function ajustar(a) {
   if (cedo) a.avisos.push(`produto aos ${a.produto_aparece_s} s (${Math.round((100 * a.produto_aparece_s) / a.duracao_s)}% do vídeo): estrutura fora do método; use só a forma`);
   a.segue_metodo = !cedo && FAMILIAS_METODO.includes(a.gancho?.familia);
   // O rótulo do Gemini fica guardado em tempo_gemini: volta se uma correção à mão fizer o molde seguir o método.
+  // Rótulo trocado à mão no molde.json (diferente do guardado e de "fora do método") é correção da pessoa: passa a ser
+  // o guardado, para o renderizar não desfazê-la.
   for (const e of a.estrutura || []) {
+    if (e.tempo_gemini != null && e.tempo && e.tempo !== e.tempo_gemini && e.tempo !== "fora do método") e.tempo_gemini = e.tempo;
     e.tempo_gemini ??= e.tempo;
     e.tempo = a.segue_metodo ? e.tempo_gemini : "fora do método";
   }

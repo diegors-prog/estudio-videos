@@ -6,7 +6,7 @@
 // Só biblioteca padrão do Node (>= 22.19). Funciona em Windows e macOS.
 import { existsSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { lerJson } from "./projeto.mjs";
 
 export const CONFIG = join(homedir(), ".estudio-videos.json");
@@ -81,6 +81,47 @@ export function conferirPastaNova(pasta, mesmoAssim) {
 export function pastaTrabalho() {
   const v = lerConfig().dados.pastaTrabalho;
   return typeof v === "string" && v.trim() ? expandir(v) : null;
+}
+
+export const mesmaPasta = (a, b) => {
+  const x = resolve(a), y = resolve(b);
+  return process.platform === "win32" ? x.toLowerCase() === y.toLowerCase() : x === y;
+};
+
+export const avisoPastaSumiu = (p) =>
+  `a pasta de trabalho guardada não existe mais: ${p} (movida, apagada ou num disco desconectado). Nada foi criado no lugar dela, para nenhuma skill recomeçar do zero ali. Se ela mudou de lugar, aponte o novo com a skill preparar (pasta_trabalho.mjs --definir "<pasta nova>").`;
+
+// Pasta de trabalho guardada, exigindo que exista: recriar uma pasta movida à mão faria as skills (e o garimpo, que
+// guarda quem pediu para não ser contatado) recomeçarem do zero no lugar antigo. null se nada foi guardado ainda.
+export function exigirPastaTrabalho() {
+  const p = pastaTrabalho();
+  if (p && !existsSync(p)) throw new Error(avisoPastaSumiu(p));
+  return p;
+}
+
+// Para quem recebe um caminho pronto (ex.: novo_projeto <pasta>): recusa criar algo dentro da pasta guardada que sumiu.
+export function conferirDestino(destino) {
+  const p = pastaTrabalho();
+  if (!p || existsSync(p)) return;
+  const rel = relative(p, resolve(destino));
+  if (rel === "" || (!rel.startsWith("..") && !isAbsolute(rel))) throw new Error(avisoPastaSumiu(p));
+}
+
+// Dados da pessoa que vivem na pasta de trabalho: se ela mudar sem levá-los, as skills deixam de ler (e o garimpo
+// esqueceria quem pediu para sair). O pasta_trabalho --definir confere isto antes de trocar.
+export const PASTAS_DE_DADOS = Object.freeze({
+  clientes: "garimpo: quem já foi abordado, quem pediu para não ser contatado e o gasto do mês",
+  conteudo: "conteúdo: negócio, radares, moldes, posts e roteiros",
+  ramos: "ramos e pacotes visuais criados por você",
+});
+export function dadosNaPasta(pasta) {
+  return Object.keys(PASTAS_DE_DADOS).filter((n) => {
+    try {
+      return readdirSync(join(pasta, n)).length > 0;
+    } catch {
+      return false;
+    }
+  });
 }
 
 // ramos e pacotes visuais criados pela pessoa: <pasta de trabalho>/ramos/ (fora do plugin, sobrevive às atualizações)

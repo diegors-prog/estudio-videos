@@ -14,7 +14,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { slug } from "../../antes-e-depois/scripts/lib/cli.mjs";
-import { CONFIG, PASTA_PADRAO, conferirPastaNova, dentroDoPlugin, expandir, gravarConfig, lerConfig, nuvem, pastaTrabalho } from "../../antes-e-depois/scripts/lib/config.mjs";
+import { CONFIG, PASTA_PADRAO, conferirPastaNova, dentroDoPlugin, exigirPastaTrabalho, expandir, gravarConfig, lerConfig, nuvem } from "../../antes-e-depois/scripts/lib/config.mjs";
 
 const HF = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "antes-e-depois", "scripts", "hf.mjs");
 
@@ -24,7 +24,7 @@ function pastaAtual() {
   const vt = c.dados.video_de_texto;
   const propria = vt && typeof vt === "object" && typeof vt.pasta === "string" ? vt.pasta.trim() : "";
   if (propria) return { pasta: expandir(propria), origem: "guardada por esta skill" };
-  const trabalho = pastaTrabalho();
+  const trabalho = exigirPastaTrabalho(); // pasta guardada que sumiu: erro, nunca recriar vazia
   if (trabalho) return { pasta: trabalho, origem: "pasta de trabalho guardada pela skill preparar" };
   return { pasta: PASTA_PADRAO, origem: "padrão (nada guardado ainda: pergunte à pessoa e guarde com --definir)", padrao: true };
 }

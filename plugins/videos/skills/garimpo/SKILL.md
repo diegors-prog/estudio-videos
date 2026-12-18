@@ -8,7 +8,9 @@ description: 'Acha clientes potenciais no Instagram para o negócio da pessoa �
 Nesta skill, `<skill>` é a pasta dela (o "Base directory" que aparece quando ela carrega), e `garimpo <comando>` quer
 dizer `node "<skill>/scripts/garimpo.mjs" <comando>` (sem comando, ele lista todos com as opções). Os dados ficam em
 `<pasta de trabalho>/clientes/`, a pasta que a skill `preparar` guardou: `config.json` (teto do mês em dólares e limite
-de e-mails por dia), `gastos.json`, `contatos.json` (quem já foi abordado e quem pediu para sair) e `rodadas/`.
+de e-mails por dia), `gastos.json`, `contatos.json` (quem já foi abordado e quem pediu para sair) e `rodadas/`. Para
+mudar a pasta de trabalho, use o `--definir ... --mover` da skill `preparar`, que leva esses dados junto; se a pasta
+guardada sumir, o garimpo para em vez de recomeçar do zero.
 
 Termos: **rodada** é uma busca do começo ao fim, numa pasta só (`<rodada>` abaixo); **ficha** é o perfil enxuto que a
 peneira grava (bio, links, posts recentes com a legenda); **sinal** é uma dor, um desejo ou uma objeção que o perfil
@@ -23,7 +25,8 @@ Instagram dela fica fora de tudo: nenhum login, nenhuma automação.
 1. `garimpo conta`. Sem token, a resposta ensina o caminho: conta grátis em apify.com, token criado no console da Apify
    e colado pela própria pessoa no arquivo que o comando mostra (`.config/apify/chave.txt`, na pasta de usuário). Se
    ela pedir ajuda, crie a pasta e o arquivo vazio; o token ela mesma cola, direto no arquivo.
-2. Combine o teto do mês (padrão US$ 5) e grave em `teto_mensal_usd` no `config.json` (o `conta` mostra onde fica).
+2. Combine o teto do mês (padrão US$ 5) e grave em `teto_mensal_usd` no `config.json` (o `conta` mostra onde fica;
+   se ainda não existe, crie com `{"teto_mensal_usd": <valor>, "limite_emails_dia": 20}`).
 3. Conte uma vez, numa frase: os termos do Instagram proíbem coleta automatizada sem permissão, e quem usa o garimpo
    responde pelo uso.
 4. O que o negócio vende: `<pasta de trabalho>/conteudo/negocio.md` (o mesmo arquivo da skill `roteiro`); sem ele, o
@@ -86,7 +89,9 @@ Instagram dela fica fora de tudo: nenhum login, nenhuma automação.
 5. **E-mails.** `garimpo emails "<rodada>/fichas.json" "<rodada>/leads.json" --nota-min 6` preenche `email` e
    `email_fonte` de cada lead com nota 6 ou mais: e-mail público do perfil, da bio ou de uma legenda e, se não houver, do
    site do link da bio (página inicial e até 2 páginas de contato). Só entra e-mail escrito em algum lugar público; lead
-   sem e-mail fica com o campo vazio.
+   sem e-mail fica com o campo vazio. E-mail do site que não é do domínio dele nem leva o nome do perfil (o da agência
+   que fez o site, por exemplo) não é escolhido: vai para `email_obs`, para a pessoa conferir. Quem pediu para sair não
+   é procurado.
    *Concluído quando* o comando terminou e o resumo dele (quantos achou, onde, sites recusados) foi lido.
 6. **Abordagem.** Para cada lead com nota 6 ou mais, escreva no `leads.json` a `dm` e, se houver e-mail, `email_assunto`
    e `email_corpo`, por `references/abordagem.md`. Depois, `conferir` de novo, com `leads.json` como entrada e saída.
@@ -98,7 +103,9 @@ Instagram dela fica fora de tudo: nenhum login, nenhuma automação.
    ou mais), quantos têm e-mail, os cinco mais promissores com o sinal principal (a citação) e o custo da rodada
    (`garimpo gastos --rodada "<rodada>"`).
    *Concluído quando* a pessoa recebeu o caminho dos dois arquivos e o resumo.
-8. **Envio**, só depois de a pessoa aprovar a lista exata de quem recebe:
+8. **Envio**, só depois de a pessoa aprovar a lista exata de quem recebe. Antes de cada dia de envio, gere a fila de
+   novo (`garimpo fila`): ela tira quem pediu para sair e quem já foi abordado por qualquer canal (a DM promete não
+   voltar a escrever). E-mail só para quem está nessa fila nova, nunca direto do `leads.json`:
    - e-mail pelo Gmail conectado ao Claude: rascunho por padrão; envio só com a ordem dela para aquela lista, até
      `limite_emails_dia` por dia (`garimpo contatos listar` mostra quantos já foram hoje). Sem Gmail conectado, o botão
      de e-mail de cada cartão da fila abre o e-mail já preenchido no programa que ela usa;

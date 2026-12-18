@@ -18,7 +18,7 @@ import { copyFileSync, cpSync, existsSync, readdirSync, statSync } from "node:fs
 import { basename, extname, join, resolve } from "node:path";
 import { SKILL_DIR, carregarProjeto, garantirPasta, pastas } from "./lib/projeto.mjs";
 import { aviso, executar, lerArgs, rel, salvarProjeto } from "./lib/cli.mjs";
-import { pastaRamos, ramosDaPessoa } from "./lib/config.mjs";
+import { conferirDestino, pastaRamos, ramosDaPessoa } from "./lib/config.mjs";
 import { avisoComprimidas, dimensoes, sinalDeCompressao } from "./lib/imagem.mjs";
 import { folhaFotos } from "./lib/folhas.mjs";
 
@@ -226,6 +226,7 @@ executar(async () => {
     throw new Error('Uso: node novo_projeto.mjs <pasta> --ramo <ramo> [--pacote <pacote>] [--titulo "..."] [--fotos <pasta ou arquivos>] [--obra]  |  <pasta> --exemplo <nome>');
   }
   const dir = resolve(a._[0]);
+  conferirDestino(dir); // dentro da pasta de trabalho guardada que sumiu: não recria
   if (existsSync(join(dir, "projeto.json"))) {
     throw new Error(`Já existe um projeto em ${dir} (projeto.json). Escolha outra pasta ou continue o projeto existente.`);
   }
