@@ -3,7 +3,7 @@
 // ~/.config/apify/chave.txt; nunca é impresso). Este script não manda mensagem nenhuma: a DM vai para uma fila que a
 // pessoa envia à mão, e o e-mail sai pelo Gmail dela, depois da aprovação.
 //
-// Dados em <pasta de trabalho>/clientes/ (a variável GARIMPO_PASTA troca o lugar):
+// Dados em <pasta de trabalho>/clientes/ (GARIMPO_PASTA troca o lugar, só para testes: passa por fora da identidade):
 //   config.json    { "teto_mensal_usd": 5, "limite_emails_dia": 20 } (criado com os padrões na primeira rodada; sem ele,
 //                  valem os padrões)
 //   gastos.json    { "AAAA-MM": { "total": US$, "execucoes": [ { id, ator, custo, estado, teto, data, ... } ] } }
@@ -70,7 +70,7 @@ const BOOLEANOS = ["sem-site", "so-comercial", "atualizar", "ajuda", "help"];
 
 function ajuda() {
   return [`uso: node "${SCRIPT}" <comando>`, "", ...Object.values(USO).map((u) => `  ${u}`), "",
-    "Dados em <pasta de trabalho>/clientes/ (ou na variável GARIMPO_PASTA); formato no começo deste arquivo."].join("\n");
+    "Dados em <pasta de trabalho>/clientes/; formato no começo deste arquivo."].join("\n");
 }
 
 // ---------- texto, números e arquivos ----------
@@ -251,7 +251,7 @@ export function pastaDados() {
   }
   if (lerConfig().invalido) throw new Error(`${CONFIG} não é um JSON válido: corrija o arquivo (ou rode a skill preparar) antes de usar o garimpo.`);
   const p = exigirPastaTrabalho();
-  if (!p) throw new Error("ainda não há pasta de trabalho: rode a skill preparar (ou defina a variável GARIMPO_PASTA)");
+  if (!p) throw new Error("ainda não há pasta de trabalho: rode a skill preparar");
   const atual = join(p, "clientes"), marca = marcaGarimpo();
   const lugar = `Se ela mudou de lugar, ponha de volta (ou aponte a pasta de trabalho para onde ela está: node "${DEFINIR()}" --definir "<pasta>"); para começar do zero de propósito: --definir "${p}" --deixar.`;
   if (marca) {
@@ -270,7 +270,8 @@ export function pastaDados() {
     return atual;
   }
   // arquivos do próprio garimpo (trava, temporário, avulso, rodadas/) não contam como "de outra pessoa"
-  const estranhos = existsSync(atual) ? readdirSync(atual).filter((n) => !/\.trava$|\.tmp-\d+$|^gastos\.pendente-/.test(n) && n !== "rodadas") : [];
+  const ignorados = new Set(["rodadas", SENTINELA_GARIMPO, "config.json", "desktop.ini", "thumbs.db", ".ds_store"]);
+  const estranhos = existsSync(atual) ? readdirSync(atual).filter((n) => !/\.trava$|\.tmp-\d+$|^gastos\.pendente-/.test(n) && !ignorados.has(n.toLowerCase())) : [];
   if (estranhos.length) {
     throw new Error(`a pasta ${atual} já existe e não é do garimpo (não tem o ${SENTINELA_GARIMPO} nem os arquivos dele). Para não misturar com os seus arquivos, renomeie essa pasta ou escolha outra pasta de trabalho.`);
   }
@@ -912,7 +913,9 @@ async function cmdBaixar(pos, op) {
   const esperaS = op["espera-max"] !== undefined ? numero(op["espera-max"], "--espera-max") : ESPERA_PADRAO_S;
   pastaDados(); // pasta e identidade dos dados conferidas antes de qualquer gravação ou pedido
   tokenApify();
-  await concluirOuAvisar(id, resolve(saidaArq), esperaS);
+  const saida = saidaAtual(resolve(saidaArq)); // caminho de antes de um --mover: a mesma rodada na pasta atual
+  if (saida !== resolve(saidaArq)) console.error(`a rodada mudou de lugar: os itens vão para ${saida}`);
+  await concluirOuAvisar(id, saida, esperaS);
 }
 
 async function cmdGastos(pos, op) {
@@ -956,7 +959,7 @@ async function cmdGastos(pos, op) {
       const rel = relative(pasta, arq);
       return !!rel && !rel.startsWith("..") && !isAbsolute(rel);
     };
-    const daRodada = execucoes(lerGastos()).filter((e) => typeof e.saida === "string" && dentro(e.saida));
+    const daRodada = execucoes(lerGastos()).filter((e) => typeof e.saida === "string" && dentro(saidaAtual(e.saida)));
     const pendentes = daRodada.filter((e) => e.estado === "pendente").length;
     console.log(`rodada ${basename(pasta)}: US$ ${usd(somar(daRodada))} · coletas: ${daRodada.length}${pendentes ? ` · pendentes, contadas pelo teto: ${pendentes}` : ""}`);
   }

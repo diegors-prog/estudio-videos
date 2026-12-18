@@ -30,10 +30,10 @@ export function lerConfig() {
 export function gravarConfig(mudar) {
   const c = lerConfig();
   if (c.invalido) {
-    throw new Error(`${CONFIG} não é um JSON válido, e gravar por cima apagaria o que está nele. Corrija o arquivo (ou apague, se não tiver nada importante) e rode de novo.`);
+    throw new Error(`${CONFIG} não é um JSON válido, e gravar por cima apagaria o que está nele. Corrija o arquivo e rode de novo (ele guarda a pasta de trabalho e a marca dos dados do garimpo: apagar faz o garimpo pedir que você aponte os dados de novo).`);
   }
   const dados = mudar({ ...c.dados }) || c.dados;
-  const tmp = `${CONFIG}.tmp`;
+  const tmp = `${CONFIG}.tmp-${process.pid}`;
   writeFileSync(tmp, JSON.stringify(dados, null, 2) + "\n");
   renameSync(tmp, CONFIG);
   return dados;
@@ -112,7 +112,8 @@ export function conferirDestino(destino) {
 // ~/.estudio-videos.json. Pasta vazia, recriada ou de outra pessoa não tem o mesmo id: o garimpo recusa em vez de
 // recomeçar do zero (o que esqueceria quem pediu para não ser contatado).
 export const SENTINELA_GARIMPO = "garimpo-id.txt";
-const ARQS_GARIMPO = ["contatos.json", "gastos.json", "config.json"];
+// config.json sozinho não conta: não guarda quem saiu nem o gasto, e a pessoa pode criá-lo à mão
+const ARQS_GARIMPO = ["contatos.json", "gastos.json"];
 export function lerSentinela(pasta) {
   try {
     const id = readFileSync(join(pasta, SENTINELA_GARIMPO), "utf8").trim();
@@ -127,7 +128,14 @@ export function garantirSentinela(pasta) {
   const id = lerSentinela(pasta);
   if (id) return id;
   const novo = randomBytes(8).toString("hex");
-  writeFileSync(join(pasta, SENTINELA_GARIMPO), `${novo}\n`, { flag: "wx" });
+  try {
+    writeFileSync(join(pasta, SENTINELA_GARIMPO), `${novo}\n`, { flag: "wx" });
+  } catch (e) {
+    if (e.code !== "EEXIST") throw e;
+    const outro = lerSentinela(pasta); // outro comando criou no mesmo instante
+    if (outro) return outro;
+    throw e;
+  }
   return novo;
 }
 export function marcaGarimpo() {
