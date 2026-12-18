@@ -416,7 +416,12 @@ Regras:
   de cinza-claro fosco, mantendo as ondulações do reboco, as manchas de luz e as sombras". Repintar as maiores
   superfícies da foto faz a IA refazê-las lisas, com cara de render, e a composição não tem o que devolver da foto real.
 - Diga o que **não** muda de lugar e o que fica livre ("concreto livre para o carro", "nada sobre a rampa").
-- Luminárias de dia aparecem **apagadas** ("espetos de luz baixos entre as plantas, apagados, é dia"); a noite acende.
+- Diga a profundidade, na frente ou atrás de quê, principalmente com dois objetos novos perto um do outro na foto:
+  "deck no gramado, uns 3 m à frente da cerquinha, encostado no muro da direita", não "deck no canto onde os muros se
+  encontram" (no teste de 10/12, esse canto era onde o pergolado terminava, e o deck saiu colado nele). Cada um ganha a
+  sua guia (método, seção 3).
+- Luminárias e fogo de chão de dia aparecem **apagados** ("espetos de luz baixos entre as plantas, apagados, é dia";
+  "fogo de chão de pedra, apagado"); a noite acende o que estiver em `luzes`. O prompt já manda nada acender no depois.
 - Foto que não é a mestre: "o mesmo jardim da foto mestre da área, visto do lado oposto: o canteiro, que lá fica à
   direita, aqui fica à esquerda". Diga a inversão de lado.
 - Plantas existentes que ficam entram em `muda` ("mantendo os filodendros do primeiro plano") ou em `ancoras`.
@@ -484,7 +489,8 @@ Permanent Marker e seta laranja):
   `camada: "noite"` e `final.continua`). Foi assim no projeto-piloto (vaga com pergolado ao anoitecer).
 - A noite é **edição do depois aprovado** (o que está em uso, com a composição), não do antes nem de outra noite:
   mesmas plantas, mesma estrutura, só muda a hora e a luz. Gere a noite só depois de aprovar o depois daquela foto.
-- No dia, as luminárias aparecem apagadas; à noite, acendem só onde há luminária (preencha `luzes` se quiser controlar).
+- No dia, as luminárias e o fogo de chão aparecem apagados; à noite, acendem só onde há luminária (preencha `luzes` se
+  quiser controlar; o fogo de chão aceso à noite também vai em `luzes`).
   Não deixe a IA inventar poste ou refletor onde não há apoio.
 
 ---

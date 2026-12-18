@@ -11,7 +11,8 @@
 //     só quando nenhuma âncora já fala deles), o que fica e a aparência da foto (textura, manchas, grão, nitidez,
 //     contraste, exposição e balanço de branco);
 //   - a mesma luz, hora e exposição; sombras tão escuras quanto as da original; o que está na sombra na foto (campo
-//     opcional 'na_sombra') continua na sombra; sombra de contato no que é novo;
+//     opcional 'na_sombra') continua na sombra; sombra de contato no que é novo; nada acende (fogo e luminárias novos
+//     ficam apagados: no teste de 10/12 o fogo de chão saiu aceso de dia);
 //   - o que é novo com imperfeição de vida real e porte de entrega (texto por ramo, que vale só para o que está em
 //     "Mude só" e não acrescenta nada); "Materiais e cores" (o campo estilo); região e clima; sem pessoas nem texto;
 //     lista "Evite";
@@ -72,8 +73,9 @@ const NOVO = {
   paisagismo: {
     aparencia:
       "mudas de tamanhos um pouco diferentes, com terra ou casca aparente entre elas e pontas secas aqui e ali; grama, " +
-      "se houver, em placas com emendas e variação de tom. Porte de entrega, nada de jardim de catálogo",
-    evite: "grama uniforme como carpete; plantas repetidas, todas iguais",
+      "se houver, em placas com emendas e variação de tom; deck, pergolado e móveis de madeira, se houver, com veio " +
+      "aparente e pequenas diferenças de tom entre as tábuas. Porte de entrega, nada de jardim de catálogo",
+    evite: "grama uniforme como carpete; plantas repetidas, todas iguais; madeira lisa e brilhante",
   },
   reforma: {
     aparencia:
@@ -254,7 +256,8 @@ function montar(p, item, camada) {
     partes.push(
       "Luz: a mesma luz, a mesma hora e a mesma exposição da imagem 1. As sombras ficam tão escuras quanto as da " +
         `original, sem clarear as áreas escuras.${textoSombra(foto)} O que é novo recebe essa mesma luz, com sombra de ` +
-        "contato na mesma direção e com a mesma dureza das sombras que já existem.",
+        "contato na mesma direção e com a mesma dureza das sombras que já existem. Nada acende: fogo, lareira, " +
+        "braseiro, velas e luminárias novos ficam apagados, e as luminárias da imagem 1 ficam como estão.",
     );
     partes.push(
       'Aparência do que é novo (só do que está em "Mude só"; esta lista não acrescenta nada): como fica de verdade no dia ' +
@@ -263,7 +266,7 @@ function montar(p, item, camada) {
     partes.push(RESTRICOES);
     partes.push(
       `Evite (Avoid): ${EVITE}; céu, nuvens ou hora do dia diferentes dos da imagem 1; sol ou claridade nova no que está ` +
-        `na sombra na imagem 1; ${novo.evite}.`,
+        `na sombra na imagem 1; fogo, chama ou brasa acesos; luminária acesa que está apagada na imagem 1; ${novo.evite}.`,
     );
   } else {
     const noite = camada === "noite";
@@ -387,7 +390,8 @@ function montar(p, item, camada) {
           "realce essas áreas.",
       );
       partes.push(
-        `Luz: a mesma luz, a mesma hora e a mesma exposição da imagem 1, sem luz nova.${textoSombra(foto)} Os móveis e ` +
+        "Luz: a mesma luz, a mesma hora e a mesma exposição da imagem 1, sem luz nova: abajur, luminária, vela e lareira " +
+          `que entram ficam apagados.${textoSombra(foto)} Os móveis e ` +
           "objetos recebem essa luz, com sombra de contato no piso na mesma direção e com a mesma dureza das sombras " +
           "que já existem.",
       );

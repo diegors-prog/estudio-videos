@@ -62,7 +62,11 @@ inventa uma placa nova ou um número legível; se aparecer, gere de novo.
 
 ## 3. Guia vermelha: objeto pedido em lugar exato
 
-Use quando o cliente pediu algo com limite: "só no trecho plano", "só até a janela", "armário só nesta parede".
+Use quando o cliente pediu algo com limite: "só no trecho plano", "só até a janela", "armário só nesta parede". Use também
+quando dois ou mais objetos novos ficam perto um do outro na foto (deck e pergolado), mesmo sem limite pedido: uma guia
+para cada um. Sem isso a IA junta os dois: no teste de 10/12, o deck pedido "no canto onde os muros se encontram" saiu
+colado no último pilar do pergolado, porque naquela vista o canto é onde o pergolado termina, e parecia estar ao lado
+dele, não no gramado na frente da cerquinha.
 
 1. Em cada foto onde o objeto aparece, `"guias": [{ "rect": [x, y, largura, altura], "objeto": "pergolado" }]`, em px
    da preparada (pela grade). O retângulo cobre o volume do objeto como ele aparece na foto (dos pés ao alto), não só
@@ -100,6 +104,8 @@ saíram no mesmo pixel no antes, no depois e no decorado, e deu para animar uma 
 
 O `pedido` do cliente não vai para o prompt: tudo o que precisa aparecer está no `muda`. Uma frase por objeto, com **o
 quê + como é (forma, cor, material, porte) + onde (posição na foto, referida a uma âncora)**, e o limite quando houver.
+No onde, diga também a profundidade, na frente ou atrás de quê ("no gramado, uns 3 m à frente da cerquinha, encostado
+no muro da direita"), principalmente quando dois objetos novos ficam perto um do outro na foto.
 O exemplo bom e o ruim de cada ramo ficam no arquivo do ramo, na seção do `muda`.
 
 - Planta pela aparência ("palmeira baixa de folhas azul-acinzentadas arqueadas, butiá"), com a espécie certa para a
@@ -110,7 +116,9 @@ O exemplo bom e o ruim de cada ramo ficam no arquivo do ramo, na seção do `mud
   `decoracao`.
 - Muro e fachada ficam como estão (entram em `ancoras`); repinte só se o cliente pediu. Repintar as maiores superfícies
   da foto faz a IA refazê-las lisas, e a composição não tem o que devolver da foto ali.
-- Luminária de dia aparece apagada ("espetos de luz baixos, apagados, é dia"); a noite acende.
+- Luminária e fogo de dia aparecem apagados ("espetos de luz baixos, apagados, é dia"); a noite acende o que estiver
+  em `luzes` (fogo de chão aceso à noite também vai lá). O prompt já manda nada acender no depois: no teste de 10/12,
+  com "fogo de chão" no `muda` e sem "apagado", o Codex acendeu o fogo em pleno dia.
 - `remove` lista o que sai: mangueira, cones, entulho, roupa no varal, fios soltos.
 - `regiao` entra sozinha no prompt como "Região e clima", e `estilo` como "Materiais e cores": materiais e paleta,
   nunca estilo de imagem.
@@ -284,6 +292,8 @@ no fim, as folhas. Pares, vistas e realismo mostram a imagem em uso de cada cama
 - Em todas: nada de texto, letras, pessoas, marca d'água ou contorno vermelho; plantas da região; nada de placa legível.
 - No modo Codex, leia também `_codex/<foto>-<camada>.prompt-usado.txt` (seção 13): se faltou a 1ª linha (foto real de
   celular), o "Fica idêntico" ou o "Evite", a imagem tende a sair com cara de render.
+- Objetos novos que parecem encostados ou emendados sem estar (o deck colado no fim do pergolado, seção 3): gere de
+  novo com uma guia para cada um e a profundidade no `muda`.
 
 Na folha de vistas montada com as imagens do projeto-piloto, uma versão da 2ª vista da entrada aparece com o pergolado
 avançando sobre a rampa, ao lado da mestre certa: lado a lado, o erro salta aos olhos. Imagem que falha em qualquer
@@ -415,19 +425,21 @@ muda só no que foi pedido.
 
 Luz: a mesma luz, a mesma hora e a mesma exposição da imagem 1. As sombras ficam tão escuras quanto as da original, sem
 clarear as áreas escuras. O que é novo recebe essa mesma luz, com sombra de contato na mesma direção e com a mesma
-dureza das sombras que já existem.
+dureza das sombras que já existem. Nada acende: fogo, lareira, braseiro, velas e luminárias novos ficam apagados, e as
+luminárias da imagem 1 ficam como estão.
 
 Aparência do que é novo (só do que está em "Mude só"; esta lista não acrescenta nada): como fica de verdade no dia da
 entrega, com imperfeição de vida real: mudas de tamanhos um pouco diferentes, com terra ou casca aparente entre elas e
-pontas secas aqui e ali; grama, se houver, em placas com emendas e variação de tom. Porte de entrega, nada de jardim de
+pontas secas aqui e ali; grama, se houver, em placas com emendas e variação de tom; deck, pergolado e móveis de
+madeira, se houver, com veio aparente e pequenas diferenças de tom entre as tábuas. Porte de entrega, nada de jardim de
 catálogo.
 
 Restrições (Constraints): sem pessoas; sem texto, letras, números ou marcas d'água.
 
 Evite (Avoid): aparência de render, CGI, 3D, ilustração, pintura ou desenho; HDR; saturação ou nitidez exageradas;
 brilho de plástico; luz de cinema; aspecto de banco de imagem ou de revista; céu, nuvens ou hora do dia diferentes dos
-da imagem 1; sol ou claridade nova no que está na sombra na imagem 1; grama uniforme como carpete; plantas repetidas,
-todas iguais.
+da imagem 1; sol ou claridade nova no que está na sombra na imagem 1; fogo, chama ou brasa acesos; luminária acesa que
+está apagada na imagem 1; grama uniforme como carpete; plantas repetidas, todas iguais; madeira lisa e brilhante.
 ```
 
 Com `na_sombra` preenchido, a Luz ganha uma frase entre as duas: "Estão na sombra na imagem 1 e continuam na sombra,
@@ -448,7 +460,7 @@ tão escuros quanto lá, mesmo perto do que é novo: o muro da divisa à direita
 | Região e clima | `regiao` | plantas e materiais que combinam com o clima |
 | Referência | a mestre | o mesmo desenho em todas as vistas, com a inversão de lados, sem copiar a aparência de uma imagem de IA |
 | Fica idêntico | `ancoras` e fixo (céu e vizinhos, quando nenhuma âncora já fala deles; o que não está em "Mude só") | segura a geometria e a aparência da foto real; sem isso, o gerador redesenha céu e paredes com textura inventada |
-| Luz | fixo e `na_sombra` | mesma hora e exposição, sombras tão escuras quanto as da original, o que está na sombra continua na sombra, sombra de contato no que é novo |
+| Luz | fixo e `na_sombra` | mesma hora e exposição, sombras tão escuras quanto as da original, o que está na sombra continua na sombra, sombra de contato no que é novo, nada acende (fogo e luminárias novos apagados) |
 | Aparência do que é novo | fixo por ramo (paisagismo e reforma; os outros ramos têm um texto geral) | imperfeição de vida real e porte de entrega, nada de catálogo; vale só para o que está em "Mude só" (grama e parede pintada, só se houver), para a lista não pôr na foto o que ninguém pediu |
 | Restrições, Evite | fixo, com um trecho por camada e por ramo | sem pessoas nem texto (a IA erra letras); a lista do que denuncia imagem de IA |
 

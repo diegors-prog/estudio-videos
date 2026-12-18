@@ -96,6 +96,13 @@ folha.
   plantas, nunca a textura, e as folhas eram miniaturas. O `conferir.mjs realismo` mostra céu, parede e chão em 1:1 e
   2x ao lado do antes. Reprova: céu com estrias, rejunte desenhado, grama de tapete, planta recortada, muro que clareou.
 - **Placa, rosto e número da casa borrados antes de a foto ir para a IA**, e conferidos também nas imagens geradas.
+- **Dois objetos novos perto um do outro pedem uma guia cada.** No teste de 10/12, o deck pedido "no canto onde os
+  muros se encontram" saiu colado no último pilar do pergolado (naquela vista, o canto é onde o pergolado termina) e
+  parecia estar ao lado dele. O `muda` diz a profundidade ("no gramado, à frente da cerquinha") e cada objeto tem a
+  sua guia.
+- **De dia nada acende.** No teste de 10/12, com "fogo de chão" no `muda` e sem "apagado", o Codex acendeu o fogo em
+  pleno sol, e o deck e as cadeiras vieram com madeira lisa de catálogo nas duas IAs. O prompt agora manda fogo e
+  luminárias novos apagados e madeira com veio e diferença de tom entre as tábuas; fogo aceso à noite vai em `luzes`.
 
 ## Composição
 

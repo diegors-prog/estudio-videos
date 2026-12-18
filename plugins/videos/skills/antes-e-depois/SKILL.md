@@ -111,7 +111,9 @@ REVIEW.md só nasce no passo 12, e o `entregar.mjs` leva essas notas para ele.
 
 3. **Marcar e confirmar o local.** Cada objeto pedido num lugar exato ("só no trecho plano", "só nesta parede") vira
    `"guias": [{ "rect": [x, y, largura, altura], "objeto": "pergolado" }]` (px da preparada, lidos na grade) em todas as
-   fotos onde ele aparece. Rode `node "<pasta da skill>/scripts/guia.mjs" "<projeto>"`, olhe `conferencia/guias.jpg`,
+   fotos onde ele aparece. Dois ou mais objetos novos perto um do outro na mesma foto (deck e pergolado) ganham uma guia
+   cada, mesmo sem lugar exato pedido, e o `muda` diz a profundidade de cada um (na frente ou atrás de quê).
+   Rode `node "<pasta da skill>/scripts/guia.mjs" "<projeto>"`, olhe `conferencia/guias.jpg`,
    abra para a pessoa (Windows: `explorer "<arquivo>"`; Mac: `open "<arquivo>"`) e pergunte se é ali.
    *Concluído quando* a pessoa deu ok explícito ao local de cada objeto pedido, ou não há pedido com lugar exato.
    Nenhuma imagem é gerada antes disso.
