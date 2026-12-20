@@ -55,7 +55,10 @@ estão em `assets/motion.js` do projeto (`window.MOV`).
   em vez de "frase 2"): somados, soco e câmera passam de 1,2. Mire à esquerda do centro (x ≈ 420) e confira um
   quadro no meio do soco; a borda da janela sair do quadro é normal, o texto não.
 - Cartão que entra na última palavra da frase fica menos de 1 s na tela e não dá para ler. No modelo `lista`, os
-  cartões entram até 2 s antes de a cena sair e acendem na palavra.
+  cartões entram até 2 s antes de a cena sair e acendem na palavra. Numa cena sua, quando a batida é a última palavra
+  antes do corte: prenda a batida a uma palavra mais cedo, ou dê `"atraso"` (0,5 a 1 s) ao trecho seguinte, que
+  começa depois e deixa esta cena mais tempo na tela.
+- `at("e", 3)` pegou o "É" do começo da frase: a busca ignora acento e maiúscula. Conte as vezes assim.
 - Em Inter 900 o espaço entre palavras é estreito e a legenda parecia uma palavra só: a pílula leva
   `word-spacing: 0.12em`.
 - Os avisos de área segura do TikTok e do Reels na faixa da legenda e nas bordas são esperados neste layout (feito

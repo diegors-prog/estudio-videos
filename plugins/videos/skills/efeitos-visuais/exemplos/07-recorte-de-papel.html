@@ -1,0 +1,142 @@
+<template>
+  <!-- Efeito 07 · Recorte de papel (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       A cena A rasga numa linha torta (com a borda branca do papel) e as duas metades saem, mostrando a cena B feita
+       de letras recortadas. Troque o conteúdo de .CENA-a (repetido nas duas metades: mude nas duas) e de #CENA-b.
+       A linha do rasgo sai de RASGO; a borda branca é a mesma linha, um pouco para fora. Itens parecidos no registry:
+       torn-paper-rip e paper-collage-reveal (1920x1080).
+       No vídeo falado: "modelo": "recorte-de-papel"; fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: #120c08;
+    }
+    #CENA-b {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1400px;
+      background: #efe3cf;
+      background-image: radial-gradient(rgba(120, 80, 40, 0.1) 2px, transparent 2px);
+      background-size: 26px 26px;
+    }
+    .CENA-letra {
+      position: absolute;
+      top: 470px;
+      width: 200px;
+      height: 260px;
+      font-size: 210px;
+      font-weight: 900;
+      line-height: 260px;
+      text-align: center;
+      color: #1b1208;
+      box-shadow: 0 10px 0 rgba(27, 18, 8, 0.18);
+    }
+    #CENA-sub {
+      position: absolute;
+      left: 0;
+      top: 830px;
+      width: 1080px;
+      text-align: center;
+      font-size: 46px;
+      font-weight: 700;
+      color: #5c3d1e;
+    }
+    .CENA-metade {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1400px;
+    }
+    .CENA-borda {
+      position: absolute;
+      inset: 0;
+      background: #fbf6ee;
+      opacity: 0;
+    }
+    .CENA-a {
+      position: absolute;
+      inset: 0;
+      background: #2a2a2e;
+      color: #e4e4e8;
+      padding: 300px 90px 0;
+      box-sizing: border-box;
+    }
+    .CENA-a h1 {
+      margin: 0;
+      font-size: 82px;
+      font-weight: 900;
+      line-height: 1.05;
+    }
+    .CENA-a p {
+      margin: 36px 0 0;
+      font-size: 34px;
+      line-height: 1.5;
+      color: #a9a9b2;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-b">
+      <div class="CENA-letra" style="left: 120px; background: #f3b53f; transform: rotate(-6deg)">L</div>
+      <div class="CENA-letra" style="left: 330px; background: #ffffff; transform: rotate(4deg)">E</div>
+      <div class="CENA-letra" style="left: 540px; background: #f08aa7; transform: rotate(-3deg)">V</div>
+      <div class="CENA-letra" style="left: 750px; background: #8fd3c2; transform: rotate(7deg)">E</div>
+      <div id="CENA-sub">do jeito que dá para entender</div>
+    </div>
+    <div id="CENA-cima" class="CENA-metade">
+      <div class="CENA-borda"></div>
+      <div class="CENA-a"><h1>Regras, prazos e formulários</h1><p>Artigo 7º, parágrafo único, inciso III, alínea b, conforme a instrução normativa vigente.</p></div>
+    </div>
+    <div id="CENA-baixo" class="CENA-metade">
+      <div class="CENA-borda"></div>
+      <div class="CENA-a"><h1>Regras, prazos e formulários</h1><p>Artigo 7º, parágrafo único, inciso III, alínea b, conforme a instrução normativa vigente.</p></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        rasga: at("leve", 1, Math.min(1.4, D * 0.22)), // o papel rasga
+      };
+      const RASGO = { y0: 900, y1: 640 }; // a linha do rasgo: altura na esquerda e na direita
+      const SFX = [["whoosh", T.rasga + 0.05], ["pop", T.rasga + 0.75]];
+      // tempos:end
+      // a linha torta: um ponto a cada 36 px, com um desvio que se repete igual em todo render
+      const pts = [];
+      for (let x = 0, i = 0; x <= 1080; x += 36, i++) {
+        const base = RASGO.y0 + (RASGO.y1 - RASGO.y0) * (x / 1080);
+        pts.push([x, base + (((i * 7919) % 23) - 11) + (i % 2 ? 7 : -7)]);
+      }
+      const linha = (d) => pts.map((p) => `${p[0]}px ${Math.round(p[1] + d)}px`);
+      const cima = (d) => `polygon(0px 0px, 1080px 0px, ${linha(d).reverse().join(", ")})`;
+      const baixo = (d) => `polygon(${linha(d).join(", ")}, 1080px 1400px, 0px 1400px)`;
+      const pegar = (s) => document.querySelector(s);
+      pegar("#CENA-cima .CENA-a").style.clipPath = cima(0);
+      pegar("#CENA-cima .CENA-borda").style.clipPath = cima(12);
+      pegar("#CENA-baixo .CENA-a").style.clipPath = baixo(0);
+      pegar("#CENA-baixo .CENA-borda").style.clipPath = baixo(-12);
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      // a borda branca só aparece quando o papel começa a abrir
+      tl.set(".CENA-borda", { opacity: 1 }, T.rasga);
+      tl.to("#CENA-cima, #CENA-baixo", { x: 6, duration: 0.05, yoyo: true, repeat: 3, ease: "none" }, T.rasga - 0.2);
+      tl.to("#CENA-cima", { x: -260, y: -520, rotation: -9, duration: 0.9, ease: "power3.in" }, T.rasga);
+      tl.to("#CENA-baixo", { x: 240, y: 760, rotation: 7, duration: 0.9, ease: "power3.in" }, T.rasga);
+      // as letras da cena B caem no lugar, uma a uma
+      tl.fromTo(".CENA-letra", { y: -60, scale: 1.25, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2)", stagger: 0.09 }, T.rasga + 0.45);
+      tl.fromTo("#CENA-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, T.rasga + 0.95);
+      // depois de pousar, as letras balançam de leve (a cena não congela)
+      tl.to(".CENA-letra", { y: -10, duration: 0.9, ease: "sine.inOut", yoyo: true, repeat: Math.max(0, Math.floor((D + TAIL - T.rasga - 1.8) / 0.9) - 1), stagger: 0.15 }, T.rasga + 1.2);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

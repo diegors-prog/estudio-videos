@@ -261,3 +261,117 @@ describe("linha do tempo", () => {
     }
   });
 });
+
+describe("0.6.0: fim, trilha, clipe, zoom, volumes, legenda, layouts e modelos", () => {
+  const frases = [{ texto: F1 }, { texto: F2 }];
+  const RT = import(pathToFileURL(join(SKILL, "scripts", "retime.mjs")).href);
+
+  test("final: padrão 2 s, limites de 0,3 a 8 e a estimativa usa o valor", () => {
+    assert.equal(TP.lerFinal({}), T.FINAL);
+    assert.equal(TP.lerFinal({ final: 3.5 }), 3.5);
+    assert.throws(() => TP.lerFinal({ final: 0.1 }), /final/);
+    assert.throws(() => TP.lerFinal({ final: "muito" }), /final/);
+    const curto = TP.estimar(frases, { final: 0.5 });
+    const longo = TP.estimar(frases, { final: 4 });
+    assert.ok(Math.abs(longo.total - curto.total - 3.5) < 1e-6, `${curto.total} -> ${longo.total}`);
+  });
+
+  test("final: a última tomada corta com a folga pedida", () => {
+    const rec = falar([0, F2]);
+    const fala = rec[rec.length - 1].end;
+    const [curto] = T.analisar([F2], [{ palavras: rec, duracao: 20 }], { final: 0.5 });
+    const [longo] = T.analisar([F2], [{ palavras: rec, duracao: 20 }], { final: 5 });
+    assert.ok(curto.tomadas[0].fim < fala + 1, `fim ${curto.tomadas[0].fim}`);
+    assert.ok(longo.tomadas[0].fim >= fala + 4.5, `fim ${longo.tomadas[0].fim}`);
+  });
+
+  test("trilha: sobe, fica no nível e desce no fim; vídeo curto encolhe as rampas", () => {
+    const a = JSON.parse(TP.automacaoTrilha(60, 0.2));
+    const p = a.lanes[0].points;
+    assert.equal(a.lanes[0].target, "volume");
+    assert.deepEqual(p.map((x) => x.v), [0, 0.2, 0.2, 0]);
+    assert.deepEqual(p.map((x) => x.t), [0, 1, 57.5, 60]);
+    const c = JSON.parse(TP.automacaoTrilha(2, 0.3)).lanes[0].points;
+    assert.ok(c[1].t <= c[2].t && c[3].t === 2);
+    assert.throws(() => TP.automacaoTrilha(10, 2), /data-nivel/);
+  });
+
+  test("clipe: põe o vídeo, a duração e o início; avisa se acaba antes; recusa caminho fora do projeto", () => {
+    const src = '<div><video id="s04-clipe-clipe" class="clip" data-start="0" data-duration="5" data-media-start="0" muted></video></div>';
+    const it = { id: "s04-clipe", clipe: "assets/telas/tela.mp4", clipeInicio: 2 };
+    const r = TP.ajustarClipe(src, it, 6, 20);
+    assert.match(r.src, /src="assets\/telas\/tela.mp4"/);
+    assert.match(r.src, /data-duration="6"/);
+    assert.match(r.src, /data-media-start="2"/);
+    assert.equal(r.avisos.length, 0);
+    const curto = TP.ajustarClipe(src, it, 6, 5);
+    assert.match(curto.src, /data-duration="3"/);
+    assert.match(curto.avisos.join(" "), /acaba/);
+    assert.throws(() => TP.ajustarClipe(src, { ...it, clipe: "../fora.mp4" }, 6, 20), /caminho/);
+    assert.throws(() => TP.ajustarClipe(src, { ...it, clipe: "C:/x/tela.mp4" }, 6, 20), /caminho/);
+  });
+
+  test("zoom: entra na palavra, segura até a palavra de fim; layout full recusa", () => {
+    const lt = TP.estimar(frases);
+    const itens = TP.itensNoTempo([{ id: "a", layout: "face", frase: 1, zoom: { palavra: "pronto", escala: 1.4, ate: "computador." } }, { id: "b", layout: "split", frase: 2 }], lt);
+    const z = TP.zoomsNoTempo(itens, lt);
+    const pronto = lt.palavras.find((w) => w.text === "pronto");
+    assert.equal(z.length, 1);
+    assert.equal(z[0].s, 1.4);
+    assert.equal(z[0].layout, "face");
+    assert.ok(Math.abs(z[0].t - (pronto.start - 0.04)) < 1e-3);
+    assert.ok(z[0].ate > z[0].t);
+    const full = TP.itensNoTempo([{ id: "a", layout: "full", frase: 1, zoom: { palavra: "pronto" } }], lt);
+    assert.throws(() => TP.zoomsNoTempo(full, lt), /full|layout/);
+  });
+
+  test("volumes do projeto: troca o padrão, 0 cala, fora de 0 a 1 é erro", () => {
+    assert.deepEqual(SN.lerVolumes({ volumes: { pop: 0.3, _nota: "x" } }), { pop: 0.3 });
+    assert.throws(() => SN.lerVolumes({ volumes: { pop: 2 } }), /pop/);
+    const itens = [{ id: "a", ini: 0, layout: "split", efeitos: [["pop", 1], ["whoosh", 2]] }];
+    const { lista } = SN.montarEfeitos({ itens, destaques: [], total: 10, volumes: { pop: 0.3, whoosh: 0 } });
+    assert.equal(lista.length, 1);
+    assert.equal(lista[0].vol, 0.3);
+  });
+
+  test("palavra grande: a linha mais larga cabe em 880 px", () => {
+    for (const linhas of [[{ texto: "SEM AVISO, SEM SUSTO" }], [{ texto: "antes e depois", pilula: true }], [{ texto: "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM" }]]) {
+      const tam = LG.tamanhoKin(linhas, 150);
+      const larg = Math.max(...linhas.map((l) => LG.larguraEm(l.texto.toUpperCase(), l.pilula) * tam));
+      assert.ok(tam >= 56, `${linhas[0].texto}: ${tam}`);
+      if (tam > 56) assert.ok(larg <= LG.LARGURA_KIN + 1, `${linhas[0].texto}: ${larg}`);
+    }
+  });
+
+  test("layout sobre: rosto como face, legenda no lugar dela", () => {
+    assert.ok(TP.LAYOUTS.includes("sobre"));
+    assert.equal(TP.ROSTO_DE.sobre, "face");
+    assert.equal(LG.TOPO.sobre, LG.TOPO.face);
+  });
+
+  test("modelos: os da skill e os exemplos dos efeitos visuais, todos com bloco de tempos que avalia", async () => {
+    const R = await RT;
+    const ms = R.modelos();
+    for (const m of ["codigo-tela", "clipe", "parede-de-manchetes", "mundo-de-interface", "texto-adesivo", "vertigem", "orbita", "camadas-em-profundidade"]) assert.ok(ms.includes(m), m);
+    assert.equal(new Set(ms).size, ms.length);
+    assert.equal(R.arquivoDoModelo("nao-existe"), null);
+    for (const m of ms) {
+      const arq = R.arquivoDoModelo(m);
+      assert.ok(arq, m);
+      const src = readFileSync(arq, "utf8").replace(/CENA(?=[-"'])/g, "x1");
+      assert.ok(!/CENA[-"']/.test(src), m);
+      assert.ok(!/<div\b(?=[^>]*\bid="root")[^>]*\bclass="/.test(src), `${m}: raiz com class`);
+      const sfx = TP.efeitosDaCena(src, m);
+      assert.ok(Array.isArray(sfx), m);
+    }
+  });
+
+  test("cena: vídeo marcado acompanha a duração; mídia que falta vira aviso, comentário não conta", async () => {
+    const R = await RT;
+    const html = '<!-- <img src="assets/efeitos/nao.png"> --><video class="clip" src="assets/efeitos/rosto.mp4" data-dura-cena data-duration="7"></video><video src="x.mp4" data-duration="7"></video>';
+    const novo = R.videosDaCena(html, 4.25);
+    assert.match(novo, /data-dura-cena data-duration="4.25"/);
+    assert.match(novo, /src="x.mp4" data-duration="7"/);
+    assert.deepEqual(R.midiaFaltando(join(SKILL, "nao-existe"), html), ["assets/efeitos/rosto.mp4"]);
+  });
+});

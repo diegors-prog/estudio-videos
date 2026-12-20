@@ -1,0 +1,94 @@
+<template>
+  <!-- Efeito 06 · Zoom digital (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       Um "soco" de câmera no rosto numa palavra, segura e volta. Sem troca de cena: é a mesma gravação, mais perto.
+       No vídeo falado não precisa desta cena: use o campo "zoom" do trecho no timing.json, que aproxima o próprio
+       rosto (ver projeto-modelo.md). Este exemplo é para outro projeto, com a gravação em assets/efeitos/rosto.mp4.
+       Fora do vídeo falado, ajuste data-duration do vídeo para a duração da cena (lá o retime faz isso pelo data-dura-cena); CENTRO diz onde fica o rosto. -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: #120c08;
+    }
+    #CENA-zoom {
+      position: absolute;
+      inset: 0;
+    }
+    #CENA-rosto {
+      position: absolute;
+      left: 0;
+      top: 60px;
+      width: 1080px;
+      height: 1350px;
+      object-fit: cover;
+    }
+    .CENA-canto {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border: 0 solid rgba(245, 237, 226, 0.85);
+    }
+    #CENA-hud {
+      position: absolute;
+      left: 40px;
+      top: 236px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(18, 12, 8, 0.78);
+      color: #f5ede2;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    #CENA-hud b {
+      color: #f3b53f;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-zoom">
+      <video id="CENA-rosto" class="clip" src="assets/efeitos/rosto.mp4" data-start="0" data-dura-cena data-duration="7" data-media-start="0" data-track-index="0" muted playsinline></video>
+    </div>
+    <div id="CENA-cantos">
+      <div class="CENA-canto" style="left: 120px; top: 330px; border-left-width: 6px; border-top-width: 6px"></div>
+      <div class="CENA-canto" style="left: 890px; top: 330px; border-right-width: 6px; border-top-width: 6px"></div>
+      <div class="CENA-canto" style="left: 120px; top: 1040px; border-left-width: 6px; border-bottom-width: 6px"></div>
+      <div class="CENA-canto" style="left: 890px; top: 1040px; border-right-width: 6px; border-bottom-width: 6px"></div>
+    </div>
+    <div id="CENA-hud"><span id="CENA-x1">1,0x</span><b id="CENA-x2" style="display: none">1,3x</b></div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        soco: at("gratis", 1, Math.min(1.5, D * 0.25)), // a palavra que leva o zoom
+      };
+      T.volta = Math.min(T.soco + 1.8, D - 0.7); // quando a câmera volta
+      const ESCALA = 1.32, CENTRO = "540px 760px"; // quanto aproxima e onde fica o rosto (centro do zoom)
+      const SFX = [["whoosh", T.soco - 0.08], ["pop", T.volta]];
+      // tempos:end
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      gsap.set("#CENA-zoom", { transformOrigin: CENTRO });
+      // o soco: rápido para dentro (0,22 s), segura, volta macio
+      tl.fromTo("#CENA-zoom", { scale: 1 }, { scale: ESCALA, duration: 0.22, ease: "power3.out", immediateRender: false }, T.soco);
+      tl.to("#CENA-zoom", { scale: ESCALA * 1.02, duration: T.volta - T.soco - 0.22, ease: "none" }, T.soco + 0.22);
+      tl.to("#CENA-zoom", { scale: 1, duration: 0.45, ease: "power2.inOut" }, T.volta);
+      // os cantos do quadro fecham junto, como o visor de uma câmera
+      tl.to("#CENA-cantos", { scale: 0.86, transformOrigin: "540px 720px", duration: 0.22, ease: "power3.out" }, T.soco);
+      tl.to("#CENA-cantos", { scale: 1, duration: 0.45, ease: "power2.inOut" }, T.volta);
+      tl.set("#CENA-x1", { display: "none" }, T.soco);
+      tl.set("#CENA-x2", { display: "inline" }, T.soco);
+      tl.set("#CENA-x1", { display: "inline" }, T.volta);
+      tl.set("#CENA-x2", { display: "none" }, T.volta);
+      tl.fromTo("#CENA-hud", { scale: 1 }, { scale: 1.12, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, T.soco);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

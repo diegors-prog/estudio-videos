@@ -1,0 +1,95 @@
+<template>
+  <!-- Efeito 03 · Vertigem (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       O fundo (um corredor de molduras em perspectiva) avança e cresce enquanto a pessoa fica do mesmo tamanho: a
+       sensação de chão sumindo do "dolly zoom" do cinema. Mídia: assets/efeitos/foto-recorte.png, a pessoa recortada
+       (remove-background da HyperFrames, ver Tela verde no catálogo); com vídeo, troque a <img> por um <video> do
+       recorte .webm. Item parecido no registry: camera-dolly-zoom (1920x1080).
+       No vídeo falado: "modelo": "vertigem" (layout split ou full); fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: #120c08;
+    }
+    #CENA-fundo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1400px;
+    }
+    .CENA-mold {
+      position: absolute;
+      left: 50%;
+      top: 640px;
+      border: 6px solid rgba(243, 181, 63, 0.55);
+      border-radius: 18px;
+      transform: translate(-50%, -50%);
+    }
+    .CENA-raio {
+      position: absolute;
+      left: 540px;
+      top: 640px;
+      width: 1400px;
+      height: 3px;
+      background: linear-gradient(90deg, rgba(243, 181, 63, 0.5), rgba(243, 181, 63, 0));
+      transform-origin: 0% 50%;
+    }
+    #CENA-veu {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(520px 620px at 50% 640px, rgba(18, 12, 8, 0) 0%, rgba(18, 12, 8, 0.85) 100%);
+    }
+    #CENA-pessoa {
+      position: absolute;
+      left: 90px;
+      top: 240px;
+      width: 900px;
+      height: 1125px;
+      object-fit: contain;
+      transform-origin: 50% 40%;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-fundo" data-layout-allow-overflow></div>
+    <div id="CENA-veu"></div>
+    <img id="CENA-pessoa" src="assets/efeitos/foto-recorte.png" alt="" />
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        vira: at("muda", 1, Math.min(1.2, D * 0.2)), // a virada: o fundo começa a correr
+      };
+      T.dur = Math.min(2.2, D - T.vira - 0.6);
+      const SFX = [["whoosh", T.vira + 0.15]];
+      // tempos:end
+      const fundo = document.getElementById("CENA-fundo");
+      let h = "";
+      for (let i = 0; i < 9; i++) {
+        const w = 180 + i * 150;
+        h += `<div class="CENA-mold" style="width: ${w}px; height: ${Math.round(w * 1.25)}px; opacity: ${(1 - i * 0.08).toFixed(2)}"></div>`;
+      }
+      for (let i = 0; i < 12; i++) h += `<div class="CENA-raio" style="transform: rotate(${i * 30 + 15}deg)"></div>`;
+      fundo.innerHTML = h;
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      gsap.set("#CENA-fundo", { transformOrigin: "540px 640px" });
+      // antes da virada, tudo quase parado; na virada o fundo corre para a frente (cresce) e a pessoa fica
+      tl.fromTo("#CENA-fundo", { scale: 0.9 }, { scale: 0.96, duration: T.vira, ease: "none" }, 0);
+      tl.to("#CENA-fundo", { scale: 2.6, duration: T.dur, ease: "power2.in" }, T.vira);
+      tl.fromTo("#CENA-veu", { opacity: 0.5 }, { opacity: 1, duration: T.dur, ease: "power2.in" }, T.vira);
+      tl.fromTo("#CENA-pessoa", { scale: 1 }, { scale: 0.97, duration: T.dur, ease: "power2.in" }, T.vira);
+      // depois da virada, o fundo assenta devagar
+      tl.to("#CENA-fundo", { scale: 2.75, duration: Math.max(0.3, D - T.vira - T.dur), ease: "power1.out" }, T.vira + T.dur);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

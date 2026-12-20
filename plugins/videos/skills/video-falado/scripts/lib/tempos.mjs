@@ -8,14 +8,18 @@
 // Puro, sem FFmpeg: os testes usam daqui o estimar(), o itensNoTempo() e o bloco de tempos das cenas.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FINAL, norm, palavrasDoTexto } from "./tomadas.mjs";
+import { FINAL, FINAL_MAX, FINAL_MIN, norm, palavrasDoTexto } from "./tomadas.mjs";
 
 export const SEG_POR_PALAVRA = 0.38; // fala estimada (português, ritmo de vídeo curto)
 export const RESPIRO = 0.45; // entre uma frase e outra, na estimativa
 const ENTRADA = 0.15; // na estimativa, a 1ª palavra começa um pouco depois do bloco
 const ANTECIPA = 0.1; // um trecho preso a uma palavra entra um pouco antes dela
 export const TRANSICOES = { corte: 0, push: 0.45, whip: 0.4 };
-export const LAYOUTS = ["face", "split", "full"];
+export const LAYOUTS = ["face", "split", "full", "sobre"];
+// layout do rosto em cada layout de trecho: "sobre" = rosto na tela toda com a cena transparente por cima
+export const ROSTO_DE = { face: "face", split: "split", full: "full", sobre: "face" };
+const ZOOM_PADRAO = 1.3;
+const ZOOM_SEGURA = 1.6; // o zoom volta depois disto (ou no fim do trecho, se vier antes)
 
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
@@ -38,14 +42,25 @@ export function lerFrases(projeto) {
   return frases;
 }
 
+// segundos que o vídeo segura depois da última palavra: "final" em timing.json (padrão FINAL)
+export function lerFinal(timing) {
+  const v = timing && timing.final;
+  if (v == null) return FINAL;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < FINAL_MIN || n > FINAL_MAX) {
+    throw new Error(`timing.json: "final" é quantos segundos o vídeo segura depois da última palavra (de ${FINAL_MIN} a ${FINAL_MAX}; veio ${JSON.stringify(v)}).`);
+  }
+  return n;
+}
+
 // tempos estimados: cada frase dura o número de palavras x 0,38 s, mais um respiro
-export function estimar(frases) {
+export function estimar(frases, { final = FINAL } = {}) {
   let t = 0;
   const blocos = [];
   const palavras = [];
   frases.forEach((f, fi) => {
     const ws = palavrasDoTexto(f.texto);
-    const dur = ws.length * SEG_POR_PALAVRA + RESPIRO + (fi === frases.length - 1 ? FINAL : 0);
+    const dur = ws.length * SEG_POR_PALAVRA + RESPIRO + (fi === frases.length - 1 ? final : 0);
     const a = t + ENTRADA;
     const passo = (ws.length * SEG_POR_PALAVRA + RESPIRO - ENTRADA - RESPIRO * 0.6) / ws.length;
     ws.forEach((w, i) => palavras.push({ text: w.text, start: r3(a + i * passo), end: r3(a + (i + 1) * passo), frase: fi }));
@@ -56,22 +71,23 @@ export function estimar(frases) {
 }
 
 // tempos reais (captions/palavras.json), se baterem com o roteiro; senão, estimados (com o motivo)
-export function linhaDoTempo(projeto, frases) {
+export function linhaDoTempo(projeto, frases, { final = FINAL } = {}) {
   const arq = join(projeto, "captions", "palavras.json");
-  if (!existsSync(arq)) return { ...estimar(frases), motivo: "ainda sem gravação montada" };
+  const est = () => estimar(frases, { final });
+  if (!existsSync(arq)) return { ...est(), motivo: "ainda sem gravação montada" };
   let d;
   try {
     d = JSON.parse(readFileSync(arq, "utf8").replace(/^\uFEFF/, ""));
   } catch (e) {
-    return { ...estimar(frases), motivo: `captions/palavras.json inválido (${e.message})` };
+    return { ...est(), motivo: `captions/palavras.json inválido (${e.message})` };
   }
   const esperado = frases.reduce((s, f) => s + palavrasDoTexto(f.texto).length, 0);
   if (!d || !Array.isArray(d.blocos) || !Array.isArray(d.palavras)) {
-    return { ...estimar(frases), motivo: "captions/palavras.json sem blocos e palavras" };
+    return { ...est(), motivo: "captions/palavras.json sem blocos e palavras" };
   }
   if (d.blocos.length !== frases.length || d.palavras.length !== esperado) {
     return {
-      ...estimar(frases),
+      ...est(),
       motivo: `captions/palavras.json é de outro roteiro (${d.blocos.length} frases e ${d.palavras.length} palavras; o roteiro tem ${frases.length} e ${esperado}). Rode o tomadas.mjs montar de novo.`,
     };
   }
@@ -88,7 +104,7 @@ export function itensNoTempo(sequence, lt) {
     }
     if (ids.has(s.id)) throw new Error(`timing.json: o id "${s.id}" aparece duas vezes.`);
     ids.add(s.id);
-    if (!LAYOUTS.includes(s.layout)) throw new Error(`${s.id}: layout "${s.layout}" não existe (face, split ou full).`);
+    if (!LAYOUTS.includes(s.layout)) throw new Error(`${s.id}: layout "${s.layout}" não existe (face, split, full ou sobre).`);
     const n = Number(s.frase);
     const b = lt.blocos[n - 1];
     if (!Number.isInteger(n) || !b) throw new Error(`${s.id}: "frase" ${s.frase} não existe (o roteiro tem ${lt.blocos.length} frases).`);
@@ -176,4 +192,81 @@ export function efeitosDaCena(src, nome = "cena") {
     }
   });
   return r.SFX;
+}
+
+// ---- trilha: volume com entrada e saída suaves (data-automation da HyperFrames) ----
+// O <audio id="trilha"> com data-nivel="0.2" ganha do retime data-volume="1" e esta automação: sobe de 0 ao nível
+// em `entra` s, fica e desce a 0 nos últimos `sai` s. Sem data-nivel, o retime só acerta a duração (automação à mão).
+export function automacaoTrilha(total, nivel, { entra = 1, sai = 2.5 } = {}) {
+  const n = Number(nivel);
+  if (!Number.isFinite(n) || n <= 0 || n > 1) throw new Error(`trilha: data-nivel precisa ser um número entre 0 e 1 (veio ${JSON.stringify(nivel)}).`);
+  const T = Number(total);
+  const k = Math.min(1, (T * 0.8) / (entra + sai)); // vídeo curto: as rampas encolhem juntas
+  const a = r3(entra * k);
+  const b = r3(T - sai * k);
+  return JSON.stringify({ version: 1, lanes: [{ target: "volume", points: [{ t: 0, v: 0 }, { t: a, v: n }, { t: b, v: n }, { t: r3(T), v: 0 }] }] });
+}
+
+// ---- clipe: gravação de tela dentro de uma cena (modelo "clipe") ----
+// trecho com "clipe": "assets/telas/<arquivo>.mp4" e, se quiser, "clipeInicio" (segundo do clipe em que a cena
+// começa). O retime põe o arquivo e os tempos no <video id="<id>-clipe">. duracaoClipe: do ffprobe (NaN se não deu).
+// Devolve { src, avisos }.
+export function ajustarClipe(src, it, durCena, duracaoClipe) {
+  const avisos = [];
+  const re = new RegExp(`<video\\b[^>]*\\bid="${it.id}-clipe"[^>]*>`);
+  const m = src.match(re);
+  if (!m) throw new Error(`${it.id}: tem "clipe" no timing.json mas a cena não tem <video id="${it.id}-clipe"> (crie a cena pelo modelo "clipe").`);
+  if (typeof it.clipe !== "string" || !it.clipe.trim() || /^[a-z]+:|^[\\/]|\.\.[\\/]/i.test(it.clipe)) {
+    throw new Error(`${it.id}: "clipe" é o caminho do vídeo dentro do projeto (ex.: "assets/telas/tela.mp4").`);
+  }
+  const ini = it.clipeInicio == null ? 0 : Number(it.clipeInicio);
+  if (!Number.isFinite(ini) || ini < 0) throw new Error(`${it.id}: "clipeInicio" é o segundo do clipe em que a cena começa (veio ${JSON.stringify(it.clipeInicio)}).`);
+  let dur = r3(durCena);
+  if (Number.isFinite(duracaoClipe)) {
+    const resta = r3(duracaoClipe - ini);
+    if (resta <= 0.1) throw new Error(`${it.id}: o clipe tem ${r3(duracaoClipe)} s e "clipeInicio" é ${ini} s.`);
+    if (resta < durCena - 0.05) {
+      avisos.push(`${it.id}: o clipe acaba ${r3(durCena - resta)} s antes da cena (fica o último quadro). Comece antes ("clipeInicio") ou encurte a cena.`);
+      dur = resta;
+    }
+  } else avisos.push(`${it.id}: não consegui medir ${it.clipe} (FFmpeg); a duração do clipe não foi conferida.`);
+  let tag = m[0];
+  const poe = (attr, valor) => {
+    const r = new RegExp(`\\s${attr}="[^"]*"`);
+    tag = r.test(tag) ? tag.replace(r, ` ${attr}="${valor}"`) : tag.replace(/<video\b/, `<video ${attr}="${valor}"`);
+  };
+  poe("src", it.clipe.replace(/\\/g, "/"));
+  poe("data-start", "0");
+  poe("data-duration", String(dur));
+  poe("data-media-start", String(r3(ini)));
+  return { src: src.replace(m[0], tag), avisos };
+}
+
+// ---- zoom digital no rosto: "zoom" num trecho de timing.json ----
+// { "palavra": "graça", "vez": 1, "escala": 1.3, "ate": "palavra que encerra" } (ou uma lista deles). O zoom entra na
+// palavra (0,22 s), segura até "ate" (ou 1,6 s, ou o fim do trecho) e volta. Centro: o rosto do layout do trecho.
+export function zoomsNoTempo(itens, lt) {
+  const out = [];
+  for (const it of itens) {
+    if (it.zoom == null) continue;
+    if (it.layout === "full") throw new Error(`${it.id}: zoom no rosto não vale no layout full (o rosto não aparece).`);
+    const lista = Array.isArray(it.zoom) ? it.zoom : [it.zoom];
+    for (const z of lista) {
+      if (!z || typeof z.palavra !== "string") throw new Error(`${it.id}: "zoom" precisa de "palavra" (ex.: { "palavra": "graça", "escala": 1.3 }).`);
+      const escala = z.escala == null ? ZOOM_PADRAO : Number(z.escala);
+      if (!Number.isFinite(escala) || escala < 1.05 || escala > 2) throw new Error(`${it.id}: "escala" do zoom vai de 1.05 a 2 (veio ${JSON.stringify(z.escala)}).`);
+      const ws = lt.palavras.filter((w) => w.start >= it.ini - 0.05 && w.start < it.fim);
+      const achar = (p, vez = 1) => ws.filter((w) => norm(w.text) === norm(p))[(Number(vez) || 1) - 1];
+      const w = achar(z.palavra, z.vez);
+      if (!w) throw new Error(`${it.id}: a palavra "${z.palavra}" do zoom não é falada neste trecho.`);
+      let ate = Math.min(w.start + ZOOM_SEGURA, it.fim);
+      if (z.ate) {
+        const w2 = ws.find((x) => x.start > w.start && norm(x.text) === norm(z.ate));
+        if (!w2) throw new Error(`${it.id}: a palavra "${z.ate}" (fim do zoom) não vem depois de "${z.palavra}" neste trecho.`);
+        ate = Math.min(w2.end + 0.1, it.fim);
+      }
+      out.push({ t: r3(Math.max(it.ini, w.start - 0.04)), s: escala, ate: r3(ate), layout: ROSTO_DE[it.layout] });
+    }
+  }
+  return out;
 }

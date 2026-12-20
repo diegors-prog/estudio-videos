@@ -20,20 +20,22 @@
         overflow: hidden;
         background: var(--bg);
       }
+      /* o chão (opaco) fica no próprio #root: uma camada opaca de tela inteira por cima dele faria a conferência
+         dizer que o quadro 0 está "vazio" (first_frame_empty) */
       #root {
         position: relative;
         width: 1080px;
         height: 1920px;
         overflow: hidden;
         font-family: "Inter", sans-serif;
+        background: radial-gradient(1300px 1050px at 50% -4%, var(--chao-1) 0%, var(--chao-2) 52%, var(--chao-3) 100%);
       }
-      /* ---------- fundo: escuro com três manchas de luz que derivam devagar (atrás de todas as cenas) ---------- */
+      /* ---------- fundo: três manchas de luz que derivam devagar (atrás de todas as cenas; transparente) ---------- */
       #bg {
         position: absolute;
         inset: 0;
         z-index: 0;
         overflow: hidden;
-        background: radial-gradient(1300px 1050px at 50% -4%, var(--chao-1) 0%, var(--chao-2) 52%, var(--chao-3) 100%);
       }
       .bg-blob {
         position: absolute;
@@ -79,6 +81,11 @@
         overflow: hidden;
         clip-path: inset(0px 0px 0px 0px round 0px);
       }
+      /* zoom digital no rosto ("zoom" em timing.json): por fora do enquadramento da caixa */
+      #face-zoom {
+        position: absolute;
+        inset: 0;
+      }
       #face-media {
         position: absolute;
         left: 0;
@@ -117,7 +124,7 @@
       .ph-lab {
         position: absolute;
         left: 0;
-        top: 1000px;
+        top: 420px;
         width: 1080px;
         text-align: center;
         font-family: "Inter", sans-serif;
@@ -148,6 +155,7 @@
            (assets/rosto/rosto.mp4, com o som) entre os marcadores rosto-midia. -->
       <div id="face" aria-hidden="true">
         <div id="face-frame">
+          <div id="face-zoom">
           <div id="face-media">
             <!-- rosto-midia:inicio -->
             <div class="ph-head"></div>
@@ -155,12 +163,14 @@
             <div class="ph-lab">ROSTO</div>
             <!-- rosto-midia:fim -->
           </div>
+          </div>
         </div>
       </div>
       <!-- legenda:inicio -->
       <!-- legenda:fim -->
-      <!-- Trilha (opcional): entre os marcadores trilha, um áudio com id "trilha" na faixa 10 (references/som.md da
-           skill). O retime acerta a duração dele. -->
+      <!-- Trilha (opcional): entre os marcadores trilha, um áudio com id "trilha" na faixa 10 e data-nivel (volume
+           por baixo da voz, ~0.2); o retime acerta a duração e escreve a entrada e a saída suaves. Veja a seção
+           Trilha de references/projeto-modelo.md da skill. -->
       <!-- trilha:inicio -->
       <!-- trilha:fim -->
       <!-- efeitos:inicio -->
@@ -170,6 +180,7 @@
       (function () {
         // rosto:inicio (o retime.mjs reescreve este bloco a partir de timing.json)
         const ROSTO = [{ t: 0, de: null, para: "face", anima: false }];
+        const ZOOM = [];
         const TOTAL = 10;
         // rosto:fim
 
@@ -212,6 +223,14 @@
           tl.fromTo("#face-frame", { clipPath: ESTADO[m.de].clip }, Object.assign({ clipPath: ESTADO[m.para].clip }, ANIM), m.t);
           tl.fromTo("#face-media", Object.assign({}, ESTADO[m.de].media), Object.assign({}, ESTADO[m.para].media, ANIM), m.t);
         });
+        // zoom digital: cresce rápido na palavra, segura e volta devagar; o centro é o rosto do layout
+        const CENTRO = { face: "540px 760px", split: "540px 1590px" };
+        ZOOM.forEach(function (z) {
+          tl.set("#face-zoom", { transformOrigin: CENTRO[z.layout] || CENTRO.face }, z.t);
+          tl.fromTo("#face-zoom", { scale: 1 }, { scale: z.s, duration: 0.22, ease: "power3.out", immediateRender: false }, z.t);
+          tl.to("#face-zoom", { scale: 1, duration: 0.45, ease: "power2.inOut" }, z.ate);
+        });
+
         tl.set({}, {}, TOTAL);
         window.__timelines["main"] = tl;
       })();

@@ -13,13 +13,33 @@ const MAX_PALAVRAS = 3;
 const PAUSA = 0.15;
 const SEGURA_MIN = 1.1;
 // topo da legenda por layout: na faixa livre entre a cena (0-1180) e a caixa do rosto (1290-1890); "full" embaixo
-export const TOPO = { split: 1195, face: 1195, full: 1700 };
+export const TOPO = { split: 1195, face: 1195, full: 1700, sobre: 1195 };
 // palavras grandes: centro vertical, véu escuro por trás (só sobre cena) e tamanho máximo da letra
 export const AREA = {
   rosto: { centro: 1110, veu: null, max: 124 },
   topo: { centro: 590, veu: [0, 1180], max: 168 },
   tela: { centro: 900, veu: [0, 1920], max: 132 },
 };
+
+// largura das palavras grandes: Inter 900 em maiúsculas, em "em" por letra (medida aproximada com folga de 6 %).
+// O tamanho sai da linha mais larga para caber em LARGURA_KIN px, e o pulo (mola, até ~10 % maior) ainda cabe na tela.
+const LARG = {
+  A: 0.76, B: 0.72, C: 0.76, D: 0.77, E: 0.64, F: 0.62, G: 0.8, H: 0.79, I: 0.32, J: 0.6, K: 0.75, L: 0.6, M: 0.96,
+  N: 0.79, O: 0.82, P: 0.7, Q: 0.82, R: 0.72, S: 0.7, T: 0.68, U: 0.78, V: 0.76, W: 1.08, X: 0.75, Y: 0.74, Z: 0.68,
+  " ": 0.26, ".": 0.3, ",": 0.3, ":": 0.3, ";": 0.3, "!": 0.34, "?": 0.62, "-": 0.44, "+": 0.64, "%": 0.9, "/": 0.42,
+  "&": 0.78, "$": 0.7, "'": 0.28, '"': 0.5, "(": 0.4, ")": 0.4,
+};
+export const LARGURA_KIN = 880;
+export function larguraEm(texto, pilula = false) {
+  const letras = [...String(texto).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")];
+  const soma = letras.reduce((s, c) => s + (LARG[c] ?? (/[0-9]/.test(c) ? 0.68 : 0.8)), 0);
+  // letter-spacing -0.02em em cada letra; pílula: 0,24 em de cada lado
+  return soma * 1.06 - 0.02 * letras.length + (pilula ? 0.48 : 0);
+}
+export function tamanhoKin(linhas, max) {
+  const em = Math.max(...linhas.map((l) => larguraEm(l.texto, l.pilula)));
+  return Math.max(56, Math.min(max, Math.floor(LARGURA_KIN / em)));
+}
 
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -72,9 +92,8 @@ export function montarLegenda({ frases, lt, itens }) {
     // fica até a fala acabar, e pelo menos 1,1 s depois do último pulo (pode entrar um pouco na frase seguinte)
     const ultimoPulo = Math.max(...linhas.map((l) => l.ini));
     const fim = Math.min(lt.total, Math.max(linhas[linhas.length - 1].fim, ultimoPulo + SEGURA_MIN));
-    // tamanho da letra pela linha mais longa (fonte pesada em maiúsculas: ~0,7 em por caractere)
-    const maxCar = Math.max(...linhas.map((l) => [...l.texto].length + (l.pilula ? 0.7 : 0)));
-    const tam = Math.max(72, Math.min(area.max, Math.floor(880 / (maxCar * 0.7))));
+    // tamanho da letra pela linha mais larga (largura de cada letra da Inter 900 em maiúsculas)
+    const tam = tamanhoKin(linhas, area.max);
     kin.push({ frase: fi, area: f.destaque.area, ini: linhas[0].ini, fim: r3(fim), linhas, tam });
   });
   // duas palavras grandes seguidas: a primeira sai quando a segunda entra

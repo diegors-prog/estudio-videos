@@ -22,7 +22,9 @@ directory" que aparece quando ela carrega) e `<projeto>` é a pasta do projeto. 
   `snapshot --review`, `preview`, `render ...`). Todo `npx hyperframes <comando>` que a skill `hyperframes` ou os
   arquivos `CLAUDE.md` e `AGENTS.md` do projeto mandam rodar passa pelo hf.mjs, nunca direto nem por `npm run`.
 - **Projeto:** `node "<skill>/scripts/novo.mjs" "<nome curto>"` cria o projeto (init da HyperFrames na pasta de
-  projetos) e põe o modelo desta skill.
+  projetos) e põe o modelo desta skill. `--em "<pasta>"` cria em outra pasta; `--demo` traz o roteiro de demonstração.
+- **Efeitos visuais:** a skill irmã `efeitos-visuais` tem o catálogo dos 15 efeitos (quando usar, como pedir) e um
+  exemplo vertical de cada; aqui eles entram pelo id no `"modelo"` do timing.json.
 - **Tempos:** `node "<skill>/scripts/retime.mjs" "<projeto>"` refaz tudo o que depende do tempo (cenas, rosto,
   legenda, palavras grandes, efeitos). Rode depois de qualquer mudança.
 - **Gravação:** `node "<skill>/scripts/tomadas.mjs" transcrever | escolher | montar "<projeto>" ...` (passo 4).
@@ -48,10 +50,11 @@ no Windows e no Linux precisa de git, cmake e compilador C. Se algo faltar, a sk
 
 ## Passos
 
-0. **Projeto.** `node "<skill>/scripts/novo.mjs" "<nome curto>"`. Se ele disser que a pasta de projetos ainda não foi
-   escolhida, pergunte uma vez onde guardar (sugira a que ele mostrou, fora do OneDrive ou iCloud), guarde com o
-   comando que ele mostra e rode de novo. O projeto nasce com um roteiro de demonstração de 7 frases e uma cena de cada
-   modelo, já no tempo.
+0. **Projeto.** `node "<skill>/scripts/novo.mjs" "<nome curto>"` (ou `--em "<pasta>"` se a pessoa disser onde). Se
+   ele disser que a pasta de projetos ainda não foi escolhida, pergunte uma vez onde guardar (sugira a que ele
+   mostrou, fora do OneDrive ou iCloud), guarde com o comando que ele mostra e rode de novo. O projeto nasce limpo:
+   uma frase de exemplo e o rosto na tela toda. Para ver tudo funcionando antes, `--demo` traz 7 frases e uma cena de
+   cada modelo, já no tempo.
    *Concluído quando* o novo.mjs termina com o resumo do retime.
 
 1. **Roteiro** (`references/roteiro.md`). Escreva as frases com a pessoa, cada uma com a prova que vai na tela.
@@ -61,12 +64,15 @@ no Windows e no Linux precisa de git, cmake e compilador C. Se algo faltar, a sk
    *Concluído quando* a pessoa aprovou o roteiro e ele está no `frases.json`.
 
 2. **Telas.** Em `timing.json`, um trecho por mudança de tela, preso à frase (ou à palavra) em que ela muda, com o
-   layout (`face`, `split`, `full`) e o modelo da cena (`janela`, `codigo`, `numero`, `lista`, `link`;
-   `references/projeto-modelo.md`). Prints de verdade em `assets/telas/` (só telas da pessoa ou públicas; nada de
+   layout (`face`, `split`, `full`, `sobre`) e o modelo da cena (`janela`, `codigo`, `codigo-tela`, `clipe`, `numero`,
+   `lista`, `link`, `parede-de-manchetes`, `mundo-de-interface`, `texto-adesivo` ou o id de um efeito da skill
+   `efeitos-visuais`; `references/projeto-modelo.md`). Gravação de tela vai no modelo `clipe`; ênfase no rosto, no
+   campo `zoom` do trecho. Prints de verdade em `assets/telas/` (só telas da pessoa ou públicas; nada de
    cliente, senha, e-mail ou dado de terceiro à mostra). Rode o retime: ele cria as cenas que faltam; então troque o
    conteúdo de cada uma pelo do vídeo e prenda as batidas às falas com `at("palavra")` (bloco de tempos da cena). Se a
    pessoa pedir um movimento que os modelos não têm, escreva a cena com a gramática de `references/movimento.md`.
-   Apague as cenas que o retime avisar que sobraram do modelo de demonstração.
+   Apague as cenas que o retime avisar que sobraram do modelo de demonstração. Para vários vídeos com a mesma cara,
+   veja "Visual de uma série" em `references/projeto-modelo.md`.
    *Concluído quando* `check --json` sai sem erros e a prévia (`preview`), com tempos estimados, conta o vídeo inteiro.
 
 3. **Gravação.** Entregue à pessoa a folha de `references/gravacao.md`, com as frases numeradas. Ela grava em pé ou
@@ -95,7 +101,8 @@ no Windows e no Linux precisa de git, cmake e compilador C. Se algo faltar, a sk
 
 6. **Som.** A voz já vem nivelada. Os efeitos vêm do retime (confira com
    `node "<skill>/../video-de-texto/scripts/efeitos.mjs" "<projeto>" --conferir`). Trilha, se a pessoa quiser: veja
-   `references/projeto-modelo.md`, seção Trilha (por baixo de voz, volume perto de 0,2).
+   `references/projeto-modelo.md`, seção Trilha (`data-nivel` perto de 0,2 por baixo de voz; entrada e saída suaves
+   pelo retime). Efeito alto ou baixo demais: `"volumes"` no timing.json.
    *Concluído quando* o `--conferir` sai sem problemas.
 
 7. **Revisão.** `snapshot --review` (folhas com cada cena, cada emenda e a vista de celular) e snapshots nas batidas.

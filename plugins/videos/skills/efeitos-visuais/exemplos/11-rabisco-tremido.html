@@ -1,0 +1,153 @@
+<template>
+  <!-- Efeito 11 · Rabisco tremido (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       Um círculo e uma seta feitos "à mão" se desenham em cima da tela e ficam tremendo (o boil dos desenhos animados:
+       três versões do mesmo traço trocando a cada 0,1 s). Troque o cartão de código pelo print ou pela cena, e ALVO
+       e NOTA pelo que quer apontar. A letra de marcador é a Permanent Marker (OFL): copie
+       <skill>/../antes-e-depois/assets/fonts/PermanentMarker.woff2 para assets/fonts/ do projeto. Item parecido no
+       registry: hw-boil (1920x1080).
+       No vídeo falado: "modelo": "rabisco-tremido"; fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    @font-face {
+      font-family: "Permanent Marker";
+      src: url("assets/fonts/PermanentMarker.woff2") format("woff2");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(760px 640px at 50% 640px, #2d1f12 0%, #120c08 75%);
+    }
+    #CENA-card {
+      position: absolute;
+      left: 110px;
+      top: 380px;
+      width: 860px;
+      height: 440px;
+      border-radius: 26px;
+      background: #1b1510;
+      box-shadow: 0 0 0 2px #3b2c1f, 0 40px 80px rgba(0, 0, 0, 0.5);
+    }
+    #CENA-barra {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 860px;
+      height: 60px;
+      border-bottom: 2px solid #3b2c1f;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      line-height: 60px;
+      color: #a8957f;
+      text-align: center;
+    }
+    .CENA-l {
+      position: absolute;
+      left: 58px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 38px;
+      line-height: 66px;
+      white-space: pre;
+      color: #e9dfd1;
+    }
+    .CENA-l i {
+      font-style: normal;
+      color: #f3b53f;
+    }
+    .CENA-l b {
+      font-weight: 400;
+      color: #8fd3c2;
+    }
+    #CENA-svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1400px;
+      overflow: visible;
+    }
+    #CENA-svg path {
+      fill: none;
+      stroke: #ff7a1a;
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #CENA-nota {
+      position: absolute;
+      left: 520px;
+      top: 930px;
+      font-family: "Permanent Marker", cursive;
+      font-size: 62px;
+      color: #ff7a1a;
+      transform: rotate(-5deg);
+      white-space: nowrap;
+    }
+    #CENA-nota-tx {
+      display: inline-block;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-card">
+      <div id="CENA-barra">timing.json</div>
+      <div class="CENA-l" style="top: 90px">{</div>
+      <div class="CENA-l" style="top: 156px">  <i>"final"</i>: <b>2</b>,</div>
+      <div class="CENA-l" style="top: 222px">  <i>"volumes"</i>: { <i>"pop"</i>: <b>0.3</b> },</div>
+      <div class="CENA-l" style="top: 288px">  <i>"trechos"</i>: [ ... ]</div>
+      <div class="CENA-l" style="top: 354px">}</div>
+    </div>
+    <svg id="CENA-svg" viewBox="0 0 1080 1400"></svg>
+    <div id="CENA-nota"><span id="CENA-nota-tx">segura 2 s no fim</span></div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        circula: at("final", 1, Math.min(1.2, D * 0.2)), // o círculo começa a se desenhar
+      };
+      const ALVO = { x: 340, y: 569, rx: 190, ry: 62 }; // o que o círculo envolve (px da cena)
+      const SETA = { de: [700, 940], ate: [520, 650] }; // a seta sai perto da nota e aponta para o círculo
+      const SFX = [["sparkle", T.circula + 0.1], ["pop", T.circula + 0.75]];
+      // tempos:end
+      // três versões do mesmo traço, cada uma com o seu tremido (igual em todo render)
+      const ruido = (v, i) => Math.sin(i * 12.9898 + v * 78.233) * 43758.5453 % 1;
+      const circulo = (v) => {
+        const p = [];
+        for (let i = 0; i <= 40; i++) {
+          const a = (-25 + i * 9.6) * (Math.PI / 180);
+          const k = 1 + ruido(v, i) * 0.05 + (i / 40) * 0.07;
+          p.push([ALVO.x + Math.cos(a) * ALVO.rx * k, ALVO.y + Math.sin(a) * ALVO.ry * k]);
+        }
+        return "M" + p.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L");
+      };
+      const seta = (v) => {
+        const [x0, y0] = SETA.de, [x1, y1] = SETA.ate, j = (i) => ruido(v, i + 50) * 8;
+        const cx = (x0 + x1) / 2 + 90 + j(1), cy = (y0 + y1) / 2 + j(2);
+        const ang = Math.atan2(y1 - cy, x1 - cx), ab = 46;
+        const p1 = [x1 - ab * Math.cos(ang - 0.5) + j(3), y1 - ab * Math.sin(ang - 0.5) + j(4)];
+        const p2 = [x1 - ab * Math.cos(ang + 0.5) + j(5), y1 - ab * Math.sin(ang + 0.5) + j(6)];
+        return [`M${x0 + j(7)} ${y0} Q${cx} ${cy} ${x1} ${y1}`, `M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} L${x1} ${y1} L${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`];
+      };
+      document.getElementById("CENA-svg").innerHTML = [0, 1, 2]
+        .map((v) => `<g id="CENA-g${v}"${v ? ' opacity="0"' : ""}><path class="CENA-c" pathLength="1" d="${circulo(v)}"/>${seta(v).map((d) => `<path class="CENA-s" pathLength="1" d="${d}"/>`).join("")}</g>`)
+        .join("");
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      const pronto = T.circula + 0.9;
+      // a primeira versão se desenha (círculo, depois seta); as outras só entram no tremido
+      tl.fromTo("#CENA-g0 .CENA-c", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut" }, T.circula);
+      tl.fromTo("#CENA-g0 .CENA-s", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, ease: "power2.out", stagger: 0.18 }, T.circula + 0.45);
+      tl.fromTo("#CENA-nota-tx", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)" }, T.circula + 0.75);
+      // o tremido: a cada 0,1 s mostra uma versão
+      for (let t = pronto, n = 0; t < D + TAIL; t += 0.1, n++) {
+        [0, 1, 2].forEach((v) => tl.set("#CENA-g" + v, { opacity: v === n % 3 ? 1 : 0 }, t));
+      }
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

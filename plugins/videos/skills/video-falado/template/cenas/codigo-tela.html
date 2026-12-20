@@ -1,0 +1,134 @@
+<template>
+  <!-- Modelo "codigo-tela" (skill video-falado): o código em cima e, quando a fala chega no resultado, a tela que ele
+       produz sobe por cima da parte de baixo, ligada por uma seta. Troque as linhas pelas do seu código (de verdade,
+       com os números de linha reais; 34 px de mono cabem ~32 caracteres) e o conteúdo de #CENA-res pelo print do
+       resultado: <img class="jn-img" src="assets/telas/<arquivo>.png" alt="" /> (largura 860 px, altura 520 px
+       visível). Sem print, fica o resultado desenhado em HTML. -->
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+    }
+    #CENA-eye {
+      position: absolute;
+      left: 96px;
+      top: 220px;
+    }
+    #CENA-code {
+      top: 290px;
+    }
+    #CENA-seta {
+      position: absolute;
+      left: 140px;
+      top: 668px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      color: var(--gold);
+    }
+    #CENA-resw {
+      left: 110px;
+      width: 860px;
+      top: 720px;
+    }
+    #CENA-res {
+      height: 400px;
+      padding: 34px 38px;
+    }
+    .CENA-r1 {
+      font-size: 30px;
+      color: var(--mute);
+    }
+    .CENA-r2 {
+      margin-top: 14px;
+      font-size: 64px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .CENA-r3 {
+      margin-top: 22px;
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--gold-ink);
+      font-size: 30px;
+      font-weight: 700;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" class="fx" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-stage" class="stage">
+      <div id="CENA-tr" class="tr">
+        <div id="CENA-cam" class="cam">
+          <div id="CENA-pun" class="pun">
+            <div id="CENA-eye" class="eyebrow">o código e o que ele faz</div>
+            <div id="CENA-code" class="cw">
+              <div class="cw-bar"><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-file">saudacao.js</span></div>
+              <div class="cw-view">
+                <div id="CENA-body" class="cw-body">
+                  <div class="ln"><span class="no">1</span><span class="tx"><span class="kw">const</span> nome = <span class="st">"Ana"</span>;</span></div>
+                  <div class="ln"><span class="no">2</span><span class="tx"><span class="kw">const</span> hora = <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span>9</span><span id="CENA-hl1" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>9</span></span>;</span></div>
+                  <div class="ln"><span class="no">3</span><span class="tx">mostra(<span class="st">`Bom dia, ${nome}`</span>);</span></div>
+                </div>
+              </div>
+            </div>
+            <div id="CENA-seta" aria-hidden="true">↓ na tela</div>
+            <div id="CENA-resw" class="jn">
+              <div class="jn-bar"><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-file">resultado</span></div>
+              <div id="CENA-res" class="jn-view">
+                <div class="CENA-r1">09:00</div>
+                <div class="CENA-r2">Bom dia, Ana</div>
+                <div class="CENA-r3">saiu do código acima</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 5, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        code: 0.05, // a janela do código sobe no corte
+        eye: 0.15,
+        marca: at("hora", 1, 0.9), // a parte do código que importa
+        tela: at("tela", 1, Math.min(1.6, D * 0.35)), // "...e na tela": o resultado sobe (cedo, para dar tempo de ler)
+      };
+      T.seta = T.tela - 0.15;
+      const SFX = [
+        ["pop", T.code + 0.05],
+        ["tick", T.marca + 0.05],
+        ["whoosh", T.tela],
+        ["pop", T.tela + 0.35],
+      ];
+      // tempos:end
+      const M = window.MOV;
+      const tl = gsap.timeline({ paused: true });
+
+      M.entra_cena(tl, "CENA", ENTRA);
+      M.camera(tl, "#CENA-cam", 0, D + TAIL, 1.06, "50% 40%");
+      M.janela(tl, "#CENA-code", T.code, { y: 90 });
+      M.mola(tl, "#CENA-eye", T.eye, { de: 0.85, origem: "0% 50%" });
+      M.linhas(tl, "#CENA-body .ln", T.code + 0.15, { st: 0.07 });
+      M.marca(tl, "#CENA-hl1", T.marca);
+      tl.fromTo("#CENA-seta", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, T.seta);
+      M.janela(tl, "#CENA-resw", T.tela, { y: 260 });
+      M.mola(tl, ".CENA-r3", T.tela + 0.35, { de: 0.6 });
+      M.sai_cena(tl, "CENA", SAI, D);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

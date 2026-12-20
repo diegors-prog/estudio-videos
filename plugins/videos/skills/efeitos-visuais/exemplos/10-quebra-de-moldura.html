@@ -1,0 +1,86 @@
+<template>
+  <!-- Efeito 10 · Quebra de moldura (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       A gravação fica dentro de uma moldura; na palavra, a pessoa recortada aparece por cima e a cabeça passa da borda
+       de cima, como se saísse da foto. Mídia: assets/efeitos/rosto.mp4 (a gravação) e assets/efeitos/rosto-recorte.webm
+       (a mesma gravação sem fundo, saída do remove-background da HyperFrames: ver Tela verde no catálogo). Os dois
+       vídeos começam juntos (data-start e data-media-start 0) e ficam no mesmo lugar, senão a pessoa dobra.
+       Fora do vídeo falado, ajuste data-duration dos vídeos para a duração da cena (lá o retime faz isso pelo data-dura-cena). MOLDURA diz onde fica o quadro.
+       No vídeo falado: "modelo": "quebra-de-moldura"; fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(700px 600px at 50% 760px, #3a2614 0%, #120c08 75%);
+    }
+    #CENA-quadro {
+      position: absolute;
+      left: 150px;
+      top: 590px;
+      width: 780px;
+      height: 570px;
+      border-radius: 10px;
+      background: #f6efe4;
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.55);
+      transform-origin: 50% 100%;
+    }
+    .CENA-v {
+      position: absolute;
+      left: 0;
+      top: 160px;
+      width: 1080px;
+      height: 1350px;
+      object-fit: cover;
+    }
+    #CENA-dentro {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(612px 172px 782px 172px);
+    }
+    #CENA-fora {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-quadro"></div>
+    <div id="CENA-dentro">
+      <video id="CENA-rosto" class="CENA-v clip" src="assets/efeitos/rosto.mp4" data-start="0" data-dura-cena data-duration="7" data-media-start="0" data-track-index="0" muted playsinline></video>
+    </div>
+    <div id="CENA-fora">
+      <video id="CENA-recorte" class="CENA-v clip" src="assets/efeitos/rosto-recorte.webm" data-start="0" data-dura-cena data-duration="7" data-media-start="0" data-track-index="1" muted playsinline></video>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        sai: at("destaque", 1, Math.min(1.5, D * 0.25)), // a pessoa sai da moldura
+      };
+      const MOLDURA = { esq: 172, topo: 612, dir: 908, base: 1138 }; // a área da foto dentro do quadro (px da cena)
+      const SFX = [["whoosh", T.sai - 0.05], ["pop", T.sai + 0.25]];
+      // tempos:end
+      const M = MOLDURA;
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      const dentro = `inset(${M.topo}px ${1080 - M.dir}px ${1920 - M.base}px ${M.esq}px)`;
+      gsap.set("#CENA-dentro", { clipPath: dentro });
+      // o recorte só aparece dentro do quadro ou acima dele: as bordas do lado continuam na frente da pessoa
+      gsap.set("#CENA-fora", { clipPath: `polygon(0px 0px, 1080px 0px, 1080px ${M.topo}px, ${M.dir}px ${M.topo}px, ${M.dir}px ${M.base}px, ${M.esq}px ${M.base}px, ${M.esq}px ${M.topo}px, 0px ${M.topo}px)` });
+      tl.fromTo("#CENA-quadro, #CENA-dentro", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0);
+      // a saída: o recorte acende por cima e a pessoa cresce um pouco para fora; o quadro afunda
+      tl.to("#CENA-fora", { opacity: 1, duration: 0.12, ease: "none" }, T.sai);
+      tl.fromTo("#CENA-recorte", { scale: 1, transformOrigin: `540px ${M.base - 160}px` }, { scale: 1.07, duration: 0.5, ease: "back.out(2.4)", immediateRender: false }, T.sai);
+      tl.fromTo("#CENA-quadro", { scale: 1 }, { scale: 0.97, duration: 0.3, ease: "power2.out", immediateRender: false }, T.sai);
+      tl.to("#CENA-quadro", { rotation: -1.5, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }, T.sai + 0.3);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

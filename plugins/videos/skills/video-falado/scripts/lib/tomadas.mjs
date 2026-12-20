@@ -17,8 +17,10 @@ const CUSTO_PAUSA = 4; // pausa longa seguida de palavra que não é a da frase 
 const COBERTURA_MIN = 0.5; // abaixo disso não é tomada
 const COBERTURA_INTEIRA = 0.6;
 // depois da última frase, o vídeo segura um pouco (o cartão final precisa de tempo para ser lido): a gravação
-// continua até isto depois da última palavra, se houver silêncio gravado
-export const FINAL = 1.2;
+// continua até isto depois da última palavra, se houver silêncio gravado. "final" em timing.json muda (lerFinal)
+export const FINAL = 2;
+export const FINAL_MIN = 0.3;
+export const FINAL_MAX = 8;
 
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
@@ -296,7 +298,7 @@ export function escolher(tomadas, criterio = "ultima") {
 // Tudo junto: frases do roteiro (textos) x gravações ([{ palavras: transcript, duracao }]).
 // Devolve, por frase: { texto, tomadas: [{ gravacao, ini, fim, cobertura, completa, recomeco, pausa, ouvido,
 // palavras: [[ini, fim] de cada palavra do roteiro] }], escolhida } (escolhida 1-based; 0 = falta gravar).
-export function analisar(textos, gravacoes, { criterio = "ultima" } = {}) {
+export function analisar(textos, gravacoes, { criterio = "ultima", final = FINAL } = {}) {
   const recs = gravacoes.map((g) => prepararReconhecidas(g.palavras));
   const ps = textos.map((t) => palavrasDoTexto(t).map((w) => w.k));
   const ordem = (t) => t.gravacao * 1e7 + t.jIni;
@@ -306,7 +308,7 @@ export function analisar(textos, gravacoes, { criterio = "ultima" } = {}) {
     const m = ps[f].length;
     const tomadas = lista.map((t) => {
       const r = recs[t.gravacao];
-      const c = corte(t, r, m, gravacoes[t.gravacao].duracao, f === textos.length - 1 ? FINAL : 0);
+      const c = corte(t, r, m, gravacoes[t.gravacao].duracao, f === textos.length - 1 ? final : 0);
       return {
         gravacao: t.gravacao + 1,
         ini: c.ini,

@@ -18,7 +18,7 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import { hf } from "../../antes-e-depois/scripts/hf.mjs";
 import { lerArgs } from "../../antes-e-depois/scripts/lib/cli.mjs";
 import { envelopeDe, montarRosto, sonda } from "./lib/midia.mjs";
-import { lerFrases } from "./lib/tempos.mjs";
+import { lerFinal, lerFrases, lerJsonProjeto } from "./lib/tempos.mjs";
 import { analisar, atraso, montagem, palavrasDoTexto } from "./lib/tomadas.mjs";
 import { retime } from "./retime.mjs";
 
@@ -127,7 +127,8 @@ function escolher(projeto, o) {
   });
   const criterio = o.criterio || "ultima";
   if (!["ultima", "melhor"].includes(criterio)) throw new Error("--criterio é ultima ou melhor.");
-  const res = analisar(frases.map((f) => f.texto), gravs, { criterio });
+  const final = lerFinal(lerJsonProjeto(projeto, "timing.json"));
+  const res = analisar(frases.map((f) => f.texto), gravs, { criterio, final });
   gravarJ(join(projeto, "gravacao", "cortes.json"), {
     _leia:
       "GERADO pelo tomadas.mjs escolher. Para trocar a tomada de uma frase, mude 'escolhida' (número da tomada na lista, a partir de 1). Dá para mexer no 'ini' e no 'fim' de uma tomada (segundos na gravação) se o corte comeu o começo ou o fim. Depois: tomadas.mjs montar. Rodar o escolher de novo desfaz as mudanças.",
@@ -166,7 +167,7 @@ function escolher(projeto, o) {
   } else console.log(`Próximo: confira a tabela com a pessoa e rode node tomadas.mjs montar "${projeto}"`);
 }
 
-function montar(projeto, o) {
+async function montar(projeto, o) {
   const frases = lerFrases(projeto);
   const arqCortes = join(projeto, "gravacao", "cortes.json");
   if (!existsSync(arqCortes)) throw new Error("falta gravacao/cortes.json: rode o tomadas.mjs escolher.");
@@ -225,7 +226,7 @@ function montar(projeto, o) {
   html = html.slice(0, a) + A + "\n" + recuo + tag + "\n" + recuo + html.slice(b);
   writeFileSync(arqIdx, html);
   console.log("rosto no index.html; agora o retime:\n");
-  retime(projeto);
+  await retime(projeto);
 }
 
 try {
@@ -241,7 +242,7 @@ try {
       if (o._.length < 2) throw new Error("diga quais gravações transcrever.");
       transcrever(projeto, o._.slice(1), o);
     } else if (cmd === "escolher") escolher(projeto, o);
-    else montar(projeto, o);
+    else await montar(projeto, o);
   }
 } catch (e) {
   console.error(`erro: ${e.message}`);

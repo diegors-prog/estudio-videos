@@ -23,6 +23,14 @@ Internacional (CC BY-NC 4.0)**. O texto completo está em [LICENSE](LICENSE).
   CC BY 4.0) ou Whisper (whisper.cpp, MIT), baixados e rodados pela própria HyperFrames no computador da pessoa.
 - **Fontes Inter e JetBrains Mono** (`video-falado`): SIL Open Font License; vêm embutidas na HyperFrames, não neste
   repositório.
+- **Efeitos visuais** (`efeitos-visuais`): os exemplos são deste repositório. Os itens do registry da HyperFrames que o
+  catálogo cita (zoom-through-transition, camera-dolly-zoom, device-frame-stage, before-after-wipe e outros) são
+  Apache-2.0, baixados do repositório oficial da HeyGen quando a pessoa usa; alguns trazem fonte ou biblioteca com a
+  própria licença (Archivo e Caveat, SIL OFL; Three.js, MIT), anotada no catálogo.
+- **Recorte da pessoa sem fundo verde**: `remove-background` da HyperFrames (Apache-2.0), com o modelo u2net_human_seg
+  (Apache-2.0), baixado e rodado no computador da pessoa.
+- **FFmpeg** (tela verde, medição, mix): LGPL ou GPL conforme a compilação; não vem neste repositório, a pessoa instala
+  (a skill `preparar` explica).
 
 ## Serviços usados com a conta da própria pessoa
 

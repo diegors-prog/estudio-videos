@@ -1,0 +1,92 @@
+<template>
+  <!-- Modelo "texto-adesivo" (skill video-falado; efeito 12 do catálogo da skill efeitos-visuais): palavras coladas
+       como adesivo recortado (contorno branco grosso, sombra, meio tortas), cada uma na hora em que é falada. Use com
+       "layout": "sobre" no timing.json (o rosto fica na tela toda e os adesivos por cima dele) ou em split/full. Troque
+       ADESIVOS (no bloco de tempos): texto, a palavra da fala em que ele cola (fala), x e y do centro, giro e cor.
+       Até 2 ao mesmo tempo, longe da boca, dos olhos e da legenda (y 1195 a 1270). Fora do vídeo falado: copie para
+       compositions/<id>.html, troque CENA pelo id e mude a linha "const D" à mão (a cena é transparente). -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+    }
+    #CENA-tr {
+      position: absolute;
+      inset: 0;
+    }
+    .CENA-ad {
+      position: absolute;
+      width: 1000px;
+      height: 260px;
+      opacity: 0;
+      filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.28)) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.35));
+    }
+    .CENA-ad svg {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+    .CENA-ad text {
+      font-family: "Inter", sans-serif;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      paint-order: stroke fill;
+      stroke: #ffffff;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-tr" data-layout-allow-overlap></div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 4, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const ADESIVOS = [
+        { texto: "GRÁTIS", fala: "gratis", reserva: 0.4, x: 560, y: 330, giro: -7, cor: "#f3b53f", tam: 150 },
+        { texto: "no seu computador", fala: "computador", reserva: 1.6, x: 520, y: 1480, giro: 4, cor: "#ff5d8f", tam: 84 },
+      ];
+      const T = { cola: ADESIVOS.map((a) => Math.max(0.05, at(a.fala, a.vez || 1, a.reserva))) };
+      const SFX = T.cola.map((t) => ["pop", t + 0.04]);
+      // tempos:end
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      document.getElementById("CENA-tr").innerHTML = ADESIVOS.map(function (a, i) {
+        const tam = a.tam || 120;
+        const borda = Math.round(tam * 0.22);
+        return (
+          `<div id="CENA-a${i}" class="CENA-ad" style="left: ${a.x - 500}px; top: ${a.y - 130}px">` +
+          `<svg width="1000" height="260" viewBox="0 0 1000 260" aria-hidden="true"><text x="500" y="130" text-anchor="middle" dominant-baseline="central" ` +
+          `font-size="${tam}" fill="${a.cor || "#f3b53f"}" stroke-width="${borda}">${esc(a.texto)}</text></svg></div>`
+        );
+      }).join("");
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      const M = window.MOV;
+      if (M) M.entra_cena(tl, "CENA", ENTRA);
+      ADESIVOS.forEach(function (a, i) {
+        const el = "#CENA-a" + i;
+        const t = T.cola[i];
+        const g = a.giro || 0;
+        // tapa: chega grande e girado, assenta com um quique e uma tremidinha
+        tl.fromTo(el, { opacity: 0, scale: 1.9, rotation: g + 14 }, { opacity: 1, scale: 1, rotation: g, duration: 0.32, ease: "back.out(2.2)" }, t);
+        tl.to(el, { rotation: g - 2, duration: 0.08, ease: "sine.inOut", yoyo: true, repeat: 1 }, t + 0.32);
+        // respira devagar enquanto fica na tela
+        tl.to(el, { y: -8, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: Math.max(0, Math.floor((D - t - 0.5) / 1.2) - 1) }, t + 0.5);
+      });
+      if (M) M.sai_cena(tl, "CENA", SAI, D);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

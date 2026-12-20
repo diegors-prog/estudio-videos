@@ -22,9 +22,24 @@ const COLADOS = 0.08; // dois iguais mais perto que isto viram um
 
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
+// volumes do projeto: "volumes" em timing.json ({ "pop": 0.3, "whoosh": 0.5 }), por cima dos de MAPA
+export function lerVolumes(timing) {
+  const v = timing && timing.volumes;
+  if (v == null) return {};
+  if (typeof v !== "object" || Array.isArray(v)) throw new Error('timing.json: "volumes" é um objeto { "pop": 0.3, ... }.');
+  const out = {};
+  for (const [k, x] of Object.entries(v)) {
+    if (k.startsWith("_")) continue;
+    const n = Number(x);
+    if (!Number.isFinite(n) || n < 0 || n > 1) throw new Error(`timing.json: volume de "${k}" precisa ser de 0 a 1 (veio ${JSON.stringify(x)}).`);
+    out[k] = n;
+  }
+  return out;
+}
+
 // itens: trechos no tempo (com efeitos: [[tipo, t relativo]] já lidos de cada cena); destaques: janelas das palavras
-// grandes ({ ini, fim, pulos, frase }). Devolve { lista, calados }.
-export function montarEfeitos({ itens, destaques, total }) {
+// grandes ({ ini, fim, pulos, frase }); volumes: os do projeto (lerVolumes). Devolve { lista, calados }.
+export function montarEfeitos({ itens, destaques, total, volumes = {} }) {
   const cues = [];
   itens.forEach((it, k) => {
     for (const [tipo, t] of it.efeitos || []) cues.push({ tipo, t: it.ini + t, de: it.id });
@@ -49,7 +64,9 @@ export function montarEfeitos({ itens, destaques, total }) {
     if (ultimo[c.tipo] != null && c.t - ultimo[c.tipo] < COLADOS) continue;
     ultimo[c.tipo] = c.t;
     const m = MAPA[c.tipo] || { som: c.tipo, vol: 0.35 };
-    lista.push({ t: r3(c.t), som: m.som, vol: m.vol, nota: `${c.tipo} · ${c.de}` });
+    const vol = volumes[c.tipo] ?? m.vol;
+    if (vol <= 0) continue;
+    lista.push({ t: r3(c.t), som: m.som, vol, nota: `${c.tipo} · ${c.de}` });
   }
   return { lista, calados };
 }

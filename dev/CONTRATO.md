@@ -39,7 +39,11 @@ estudio-videos/
         │   ├── scripts/                novo.mjs, retime.mjs, tomadas.mjs
         │   │   └── lib/                tomadas.mjs (puro), tempos.mjs (puro), legenda.mjs, sons.mjs, midia.mjs (FFmpeg)
         │   └── template/               index.html, assets/ (motion.js, theme.css), cenas/<modelo>.html (prefixo CENA),
-        │                               timing.json e captions/frases.json de demonstração
+        │                               timing.json e captions/frases.json de demonstração (--demo), vazio/ (padrão)
+        ├── efeitos-visuais/            catálogo de 15 efeitos verticais + exemplo de cada + recorte de fundo verde
+        │   ├── references/catalogo.md  fonte única dos textos (quando usar, peça assim...): mostruário e carrossel leem
+        │   ├── scripts/                catalogo.mjs (lê o catálogo), tela-verde.mjs (FFmpeg chromakey -> VP9 com alfa)
+        │   └── exemplos/               NN-<id>.html no formato de cena do video-falado (01, 08 e 12 são cenas dele)
         ├── roteiro/                    roteiro falado pelo método kishotenketsu (anúncio e post orgânico)
         │   └── references/             metodo.md, caminhos, producao, espanhol, negocio-modelo
         ├── espiao/                     vídeos que cresceram no nicho -> moldes (forma reaproveitável)
@@ -74,6 +78,24 @@ parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da p
 - Sons: nenhum arquivo de áudio no plugin. Efeitos da `media-use` pelo `efeitos.mjs` da `video-de-texto` (faixas
   11-29); trilha da pessoa na faixa 10; rosto na 3; legenda na 2; cenas alternam 0 e 1.
 - Fontes pelo nome literal (Inter, JetBrains Mono): `var()` em `font-family` impede a HyperFrames de embutir.
+- `"modelo"` acha primeiro `template/cenas/<modelo>.html` (lista `PROPRIOS` do retime) e depois
+  `efeitos-visuais/exemplos/NN-<modelo>.html`. O prefixo `CENA` só é trocado antes de `-` ou aspas. Vídeo de cena com
+  `data-dura-cena` recebe a duração da cena; mídia `assets/...` que falta vira aviso (comentários HTML não contam).
+- timing.json, fora da lista: `final` (0,3 a 8 s, padrão 2; `lib/tomadas.mjs` corta a última frase com ele) e
+  `volumes` (0 a 1 por tipo de efeito, por cima de `MAPA` em `lib/sons.mjs`). No trecho: `clipe`/`clipeInicio`
+  (modelo clipe), `zoom` (vira `ZOOM` no bloco rosto do index.html, que anima `#face-zoom`), layout `sobre` (rosto
+  como face, host com z-index 5). Trilha com `data-nivel` ganha `data-automation` (rampas de 1 e 2,5 s).
+
+## Efeitos visuais (efeitos-visuais)
+
+- `references/catalogo.md` é a fonte única: cada efeito `## NN · Nome`, a linha `id:` e os campos Quando usar, Peça
+  assim, Como, No vertical, Cuidado e Licença, um por linha. `catalogo.mjs` lê e reprova catálogo fora do formato,
+  fora de ordem ou com id repetido; `leitura` = 0,5 s + 0,3 s por palavra de nome + quando + peça.
+- Exemplos no formato de cena do vídeo falado, ação entre y 200 e 1180; mídia só por caminho `assets/efeitos/...`
+  (nada de gravação de pessoa no repositório).
+- Itens do registry não vêm no plugin: entram com `hf.mjs add` no projeto da pessoa.
+- Mostruário e carrossel: `dev/mostruario/gerar.mjs` (projeto HyperFrames com os 15 em sequência, textos do catálogo)
+  e `dev/mostruario/carrossel.mjs` (imagens 1080x1350 do vídeo renderizado). Ficam fora do plugin.
 
 ## Conteúdo e clientes (roteiro, espião, maestro, assistir-video, garimpo)
 
@@ -412,6 +434,6 @@ tempos.
 ## Para lançar uma versão
 
 Suba o `version` de `plugins/videos/.claude-plugin/plugin.json`, gravando o arquivo sem BOM (com BOM, o
-`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo e do video-falado,
+`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo, do video-falado e dos efeitos-visuais,
 com casa falsa e sem rede: precisam passar todos) e `claude plugin validate .` e
 `claude plugin validate plugins/videos` na raiz do repositório.

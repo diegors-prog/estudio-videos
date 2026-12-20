@@ -1,0 +1,110 @@
+<template>
+  <!-- Modelo "clipe" (skill video-falado): uma gravação de tela (MP4) rodando dentro de uma janela, com foco numa área
+       e soco de câmera nela. O vídeo vem do timing.json: "clipe": "assets/telas/<arquivo>.mp4" e, se quiser,
+       "clipeInicio": o segundo do clipe em que a cena começa. O retime põe o arquivo, mede a duração e avisa se o
+       clipe acabar antes da cena (aí fica o último quadro). Grave a tela em pé (9:16) ou recorte antes; um clipe
+       deitado aparece inteiro no meio da janela, com faixas em cima e embaixo. Sem clipe, fica o lugar marcado. -->
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+    }
+    #CENA-eye {
+      position: absolute;
+      left: 96px;
+      top: 220px;
+    }
+    #CENA-win {
+      top: 290px;
+    }
+    #CENA-view {
+      height: 830px;
+      background: #0d0906;
+    }
+    #CENA-lugar {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 32px;
+      color: var(--dim);
+    }
+    #CENA-clipe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    #CENA-foco {
+      left: 120px;
+      top: 300px;
+      width: 760px;
+      height: 160px;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" class="fx" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-stage" class="stage">
+      <div id="CENA-tr" class="tr">
+        <div id="CENA-cam" class="cam">
+          <div id="CENA-pun" class="pun">
+            <div id="CENA-eye" class="eyebrow">na tela</div>
+            <div id="CENA-win" class="jn">
+              <div class="jn-bar"><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-file">gravação da tela</span></div>
+              <div id="CENA-view" class="jn-view">
+                <div id="CENA-lugar">ponha "clipe" no timing.json</div>
+                <video id="CENA-clipe" class="clip" data-start="0" data-duration="5" data-media-start="0" data-track-index="0" muted playsinline></video>
+                <div id="CENA-foco" class="foco-box" data-layout-allow-overlap></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 5, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        win: 0.05, // a janela sobe no corte
+        eye: 0.15,
+        foco: at("aqui", 1, Math.min(2, D * 0.45)), // a palavra que aponta para a área do clipe
+      };
+      T.soco = T.foco + 0.1;
+      T.socoSai = T.soco + 1.6 < D - 0.1 ? T.soco + 1.6 : null; // null = a câmera fica perto até o corte
+      const SFX = [
+        ["pop", T.win + 0.05],
+        ["tick", T.foco + 0.05],
+      ];
+      // tempos:end
+      // ponto do soco em coordenadas da cena: o centro de #CENA-foco (janela 290 + barra 64 + 300 + 80; x 40 + 120 + 380)
+      const FOCO = { x: 540, y: 734 };
+      const M = window.MOV;
+      const tl = gsap.timeline({ paused: true });
+
+      M.entra_cena(tl, "CENA", ENTRA);
+      M.camera(tl, "#CENA-cam", 0, D + TAIL, 1.06, "50% 50%");
+      M.janela(tl, "#CENA-win", T.win, { y: 90 });
+      M.mola(tl, "#CENA-eye", T.eye, { de: 0.85, origem: "0% 50%" });
+      M.foco(tl, "#CENA-foco", T.foco);
+      M.soco(tl, "#CENA-pun", FOCO, 1.15, T.soco, T.socoSai, { x: 540, y: 640 });
+      M.sai_cena(tl, "CENA", SAI, D);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

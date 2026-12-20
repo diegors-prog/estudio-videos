@@ -1,0 +1,227 @@
+<template>
+  <!-- Modelo "mundo-de-interface" (skill video-falado; efeito 08 do catálogo da skill efeitos-visuais): a câmera voa
+       para a frente entre janelas, botões, balões de conversa e gráficos soltos no espaço (CSS 3D) e para diante do
+       cartão final. Troque CARTOES (no bloco de tempos): tipo janela | botao | chat | toggle | grafico | notif |
+       codigo, com texto curto (2 a 4 palavras), e FINAL, o cartão em que a câmera para. Funciona em split e em full.
+       Fora do vídeo falado: copie para compositions/<id>.html, troque CENA pelo id e mude a linha "const D" à mão. -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink, #f5ede2);
+    }
+    #CENA-tr {
+      position: absolute;
+      inset: 0;
+    }
+    #CENA-mundo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1180px;
+      perspective: 1000px;
+      perspective-origin: 540px 640px;
+      overflow: hidden;
+    }
+    #CENA-cam {
+      position: absolute;
+      left: 540px;
+      top: 640px;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+    .CENA-k {
+      position: absolute;
+      transform-style: preserve-3d;
+      opacity: 0;
+    }
+    .CENA-in {
+      transform: translate(-50%, -50%);
+      background: rgba(39, 30, 23, 0.92);
+      border: 2px solid rgba(243, 181, 63, 0.35);
+      border-radius: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      padding: 22px 28px;
+      font-size: 34px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .CENA-in.botao {
+      background: var(--gold, #f3b53f);
+      color: var(--gold-ink, #1b1208);
+      border: 0;
+      border-radius: 999px;
+      padding: 22px 46px;
+    }
+    .CENA-in.chat {
+      border-radius: 30px 30px 30px 6px;
+      font-weight: 600;
+    }
+    .CENA-in.codigo {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+      font-size: 30px;
+      color: #f3d58f;
+    }
+    .CENA-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .CENA-bar i {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(245, 237, 226, 0.3);
+    }
+    .CENA-sk {
+      height: 14px;
+      border-radius: 7px;
+      background: rgba(245, 237, 226, 0.16);
+      margin-top: 12px;
+    }
+    .CENA-tg {
+      display: inline-block;
+      vertical-align: middle;
+      width: 74px;
+      height: 40px;
+      border-radius: 20px;
+      background: var(--gold, #f3b53f);
+      margin-right: 18px;
+      position: relative;
+    }
+    .CENA-tg::after {
+      content: "";
+      position: absolute;
+      right: 5px;
+      top: 5px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #1b1208;
+    }
+    .CENA-gr {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 90px;
+      margin-top: 14px;
+    }
+    .CENA-gr i {
+      width: 34px;
+      border-radius: 6px 6px 0 0;
+      background: var(--gold, #f3b53f);
+    }
+    .CENA-nt {
+      display: inline-block;
+      vertical-align: middle;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e0675a;
+      margin-right: 16px;
+    }
+    .CENA-in.final {
+      padding: 44px 56px;
+      font-size: 80px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      border-color: var(--gold, #f3b53f);
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-tr">
+      <div id="CENA-mundo" data-layout-allow-overflow>
+        <div id="CENA-cam"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 6, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const CARTOES = [
+        { tipo: "janela", texto: "Roteiro" },
+        { tipo: "chat", texto: "Pode gravar?" },
+        { tipo: "botao", texto: "Publicar" },
+        { tipo: "grafico", texto: "Visualizações" },
+        { tipo: "toggle", texto: "Legenda" },
+        { tipo: "notif", texto: "Render pronto" },
+        { tipo: "codigo", texto: "retime.mjs" },
+        { tipo: "chat", texto: "Ficou ótimo" },
+        { tipo: "janela", texto: "Cenas" },
+      ];
+      const FINAL = "Tudo num lugar só";
+      const T = {
+        voo: 0, // a câmera anda para a frente desde o começo da cena
+        para: Math.min(at("so", 1, D - 1.4), D - 1), // ...e para diante do cartão final
+      };
+      const SFX = [
+        ["whoosh", 0.1],
+        ["pop", T.para + 0.05],
+      ];
+      // tempos:end
+      // lugares (x, y em px a partir do centro; z = profundidade, negativa = longe)
+      const LUGAR = [
+        [-260, -300, -900], [250, -160, -1300], [-200, 220, -1700], [270, 330, -2100], [-300, -60, -2500],
+        [240, -360, -2900], [-220, 380, -3300], [280, 60, -3700], [-260, -280, -4100],
+      ];
+      const ZF = -5000; // profundidade do cartão final
+      const PERTO = 650; // a partir daqui (z efetivo) o cartão some antes de passar pela câmera
+      const LONGE = -3000; // mais longe que isto o cartão ainda não aparece
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      const miolo = (c) => {
+        const t = esc(c.texto);
+        if (c.tipo === "janela") return `<div class="CENA-bar"><i></i><i></i><i></i></div>${t}<div class="CENA-sk" style="width: 260px"></div><div class="CENA-sk" style="width: 190px"></div>`;
+        if (c.tipo === "toggle") return `<span class="CENA-tg"></span>${t}`;
+        if (c.tipo === "grafico") return `${t}<div class="CENA-gr"><i style="height: 40%"></i><i style="height: 65%"></i><i style="height: 50%"></i><i style="height: 90%"></i></div>`;
+        if (c.tipo === "notif") return `<span class="CENA-nt"></span>${t}`;
+        return t;
+      };
+      const cam = document.getElementById("CENA-cam");
+      const lista = CARTOES.slice(0, LUGAR.length);
+      cam.innerHTML =
+        lista.map((c, i) => `<div id="CENA-k${i}" class="CENA-k"><div class="CENA-in ${c.tipo}">${miolo(c)}</div></div>`).join("") +
+        `<div id="CENA-kf" class="CENA-k"><div class="CENA-in final">${esc(FINAL)}</div></div>`;
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      const M = window.MOV;
+      if (M) M.entra_cena(tl, "CENA", ENTRA);
+      // a câmera anda e desacelera até parar a 250 px do cartão final
+      const ANDA = -ZF - 250;
+      tl.fromTo("#CENA-cam", { z: 0, y: 40 }, { z: ANDA, y: 0, duration: T.para, ease: "power1.out" }, T.voo);
+      // com "power1.out", a posição no tempo t é ANDA * (1 - (1 - t/para)^2): o tempo em que a câmera chega a z
+      const quando = (z) => {
+        const f = Math.min(1, Math.max(0, z / ANDA));
+        return T.para * (1 - Math.sqrt(1 - f));
+      };
+      lista.forEach(function (c, i) {
+        const [x, y, z] = LUGAR[i];
+        const el = "#CENA-k" + i;
+        gsap.set(el, { x: x, y: y, z: z });
+        const tIn = quando(LONGE - z);
+        const tOut = quando(PERTO - z);
+        tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power1.out" }, T.voo + tIn);
+        if (tOut < T.para) tl.to(el, { opacity: 0, duration: 0.2, ease: "power1.in" }, T.voo + tOut - 0.1);
+      });
+      gsap.set("#CENA-kf", { x: 0, y: 0, z: ZF });
+      tl.fromTo("#CENA-kf", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power1.out" }, T.voo + quando(LONGE - ZF));
+      tl.fromTo("#CENA-kf .CENA-in", { scale: 1 }, { scale: 1.06, duration: 0.3, ease: "back.out(2)", yoyo: true, repeat: 1 }, T.para);
+      if (M) M.sai_cena(tl, "CENA", SAI, D);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

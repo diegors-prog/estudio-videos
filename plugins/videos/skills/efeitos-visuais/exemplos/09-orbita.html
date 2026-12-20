@@ -1,0 +1,138 @@
+<template>
+  <!-- Efeito 09 · Órbita (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       Um anel deitado em 3D gira em volta de uma ideia no centro; os rótulos giram junto mas ficam sempre de frente.
+       Troque CENTRO e ITENS (de 3 a 8). Só CSS 3D, sem biblioteca. Item parecido no registry: orbit-card (usa
+       Three.js, em 1920x1080).
+       No vídeo falado: "modelo": "orbita"; fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(640px 560px at 50% 690px, #33210f 0%, #120c08 75%);
+    }
+    #CENA-palco {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1380px;
+      perspective: 1500px;
+      perspective-origin: 540px 600px;
+    }
+    #CENA-incl {
+      position: absolute;
+      left: 540px;
+      top: 700px;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      transform: rotateX(66deg);
+    }
+    #CENA-anel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+    #CENA-trilho {
+      position: absolute;
+      left: -390px;
+      top: -390px;
+      width: 780px;
+      height: 780px;
+      border-radius: 50%;
+      border: 4px dashed rgba(243, 181, 63, 0.45);
+      box-sizing: border-box;
+    }
+    .CENA-item,
+    .CENA-gira {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+    .CENA-cara {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -100%) rotateX(-66deg);
+      transform-origin: 50% 100%;
+      white-space: nowrap;
+    }
+    .CENA-pill {
+      display: inline-block;
+      padding: 16px 30px;
+      border-radius: 999px;
+      background: #1b1208;
+      border: 3px solid #f3b53f;
+      color: #f5ede2;
+      font-size: 46px;
+      font-weight: 800;
+    }
+    #CENA-meio {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-style: preserve-3d;
+    }
+    #CENA-meio .CENA-pill {
+      padding: 28px 46px;
+      border-radius: 28px;
+      background: #f6efe4;
+      border: 0;
+      color: #1b1208;
+      font-size: 64px;
+      font-weight: 900;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-palco">
+      <div id="CENA-incl">
+        <div id="CENA-anel"><div id="CENA-trilho"></div></div>
+        <div id="CENA-meio"><div class="CENA-cara"><span class="CENA-pill">Claude Code</span></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const ITENS = ["roteiro", "gravação", "legenda", "efeitos", "trilha", "render"];
+      const T = {
+        entra: 0.3, // os itens chegam ao anel, um a um
+        giro: 200, // quantos graus o anel gira na cena inteira
+      };
+      const SFX = ITENS.map((x, i) => ["pop", T.entra + i * 0.12 + 0.05]);
+      // tempos:end
+      const R = 390;
+      const anel = document.getElementById("CENA-anel");
+      anel.innerHTML += ITENS.map(function (nome, i) {
+        const a = (i / ITENS.length) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.round(R * Math.cos(a)), y = Math.round(R * Math.sin(a));
+        return `<div class="CENA-item" style="left: ${x}px; top: ${y}px"><div class="CENA-gira"><div class="CENA-cara"><span id="CENA-i${i}" class="CENA-pill">${nome}</span></div></div></div>`;
+      }).join("");
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      // o anel gira; cada rótulo gira ao contrário na mesma medida, e por isso fica de frente o tempo todo
+      tl.fromTo("#CENA-anel", { rotation: 0 }, { rotation: T.giro, duration: D, ease: "none" }, 0);
+      tl.fromTo("#CENA-anel .CENA-gira", { rotation: 0 }, { rotation: -T.giro, duration: D, ease: "none" }, 0);
+      tl.fromTo("#CENA-meio .CENA-pill", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 0);
+      tl.fromTo("#CENA-trilho", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power2.out" }, 0.1);
+      ITENS.forEach(function (x, i) {
+        tl.fromTo("#CENA-i" + i, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }, T.entra + i * 0.12);
+      });
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

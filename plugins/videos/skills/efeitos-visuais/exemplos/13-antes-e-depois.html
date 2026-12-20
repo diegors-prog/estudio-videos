@@ -1,0 +1,127 @@
+<template>
+  <!-- Efeito 13 · Antes e depois (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       Duas versões da mesma imagem; uma cortina passa e para no meio, com ANTES de um lado e DEPOIS do outro. Aqui
+       é uma gravação só (assets/efeitos/rosto.mp4): do lado do antes, um filtro por cima (#CENA-antes) tira a cor;
+       do lado do depois, a cor fica e entra a legenda. Dois vídeos iguais um sobre o outro a HyperFrames pode juntar
+       num só (aviso duplicate_media_discovery_risk); por isso um vídeo e o filtro. Para comparar dois prints, use
+       duas <img>: uma embaixo e a outra dentro de #CENA-depois. Fora do vídeo falado, data-duration do vídeo é a
+       duração da cena. Para antes e depois de foto de
+       obra ou reforma, a skill antes-e-depois faz o vídeo inteiro. Item parecido no registry: before-after-wipe.
+       No vídeo falado: "modelo": "antes-e-depois"; fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: #120c08;
+    }
+    .CENA-v {
+      position: absolute;
+      left: 0;
+      top: 60px;
+      width: 1080px;
+      height: 1350px;
+      object-fit: cover;
+    }
+    #CENA-antes {
+      position: absolute;
+      inset: 0;
+      backdrop-filter: saturate(0.3) brightness(0.84) contrast(0.9);
+      clip-path: inset(0px 0px 0px 0px);
+    }
+    #CENA-depois {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0px 0px 0px 1080px);
+    }
+    #CENA-leg {
+      position: absolute;
+      left: 560px;
+      top: 1010px;
+      width: 500px;
+      text-align: center;
+    }
+    #CENA-leg span {
+      display: inline-block;
+      padding: 14px 34px;
+      border-radius: 20px;
+      background: #f3b53f;
+      color: #1b1208;
+      font-size: 54px;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+    }
+    #CENA-div {
+      position: absolute;
+      left: 1080px;
+      top: 200px;
+      width: 8px;
+      height: 980px;
+      margin-left: -4px;
+      background: #f5ede2;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+    #CENA-puxa {
+      position: absolute;
+      left: -32px;
+      top: 458px;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #f5ede2;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+    .CENA-rot {
+      position: absolute;
+      top: 236px;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(18, 12, 8, 0.8);
+      color: #f5ede2;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <video id="CENA-video" class="CENA-v clip" src="assets/efeitos/rosto.mp4" data-start="0" data-dura-cena data-duration="7" data-media-start="0" data-track-index="0" muted playsinline></video>
+    <div id="CENA-antes"></div>
+    <div id="CENA-depois">
+      <div id="CENA-leg"><span>COM LEGENDA</span></div>
+    </div>
+    <div id="CENA-div"><div id="CENA-puxa"></div></div>
+    <div id="CENA-r1" class="CENA-rot" style="left: 40px">ANTES</div>
+    <div id="CENA-r2" class="CENA-rot" style="right: 40px">DEPOIS</div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        passa: at("depois", 1, Math.min(1.2, D * 0.2)), // a cortina começa a passar
+      };
+      const PARA = 540; // onde a cortina para (px da esquerda)
+      const SFX = [["whoosh", T.passa + 0.1], ["click", T.passa + 1.35]];
+      // tempos:end
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      // a cortina vai quase até a esquerda (mostra quase tudo do depois) e volta para o meio
+      const corte = (x) => `inset(0px 0px 0px ${x}px)`;
+      const resto = (x) => `inset(0px ${1080 - x}px 0px 0px)`;
+      tl.fromTo("#CENA-depois", { clipPath: corte(1080) }, { clipPath: corte(150), duration: 0.85, ease: "power2.inOut" }, T.passa);
+      tl.fromTo("#CENA-antes", { clipPath: resto(1080) }, { clipPath: resto(150), duration: 0.85, ease: "power2.inOut" }, T.passa);
+      tl.to("#CENA-antes", { clipPath: resto(PARA), duration: 0.5, ease: "back.out(1.6)" }, T.passa + 0.85);
+      tl.fromTo("#CENA-div", { x: 0 }, { x: 150 - 1080, duration: 0.85, ease: "power2.inOut" }, T.passa);
+      tl.to("#CENA-depois", { clipPath: corte(PARA), duration: 0.5, ease: "back.out(1.6)" }, T.passa + 0.85);
+      tl.to("#CENA-div", { x: PARA - 1080, duration: 0.5, ease: "back.out(1.6)" }, T.passa + 0.85);
+      tl.fromTo("#CENA-r2", { opacity: 0 }, { opacity: 1, duration: 0.25 }, T.passa + 0.3);
+      tl.fromTo("#CENA-leg span", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2)" }, T.passa + 0.35);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

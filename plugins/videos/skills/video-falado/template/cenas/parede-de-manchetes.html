@@ -1,0 +1,145 @@
+<template>
+  <!-- Modelo "parede-de-manchetes" (skill video-falado; efeito 01 do catálogo da skill efeitos-visuais): manchetes
+       caem uma por cima da outra, cada uma num cartão de papel com a fonte e a data, e no fim a mais forte vai para o
+       centro com marca-texto enquanto as outras apagam. Troque MANCHETES (no bloco de tempos) pelas do vídeo: texto
+       recriado (nunca print de site), cada uma com a fonte e a data reais. Até 8. DESTAQUE = qual vai para o centro
+       (a partir de 0). Funciona em split (dentro da área de cima) e em full. Fora do vídeo falado: copie para
+       compositions/<id>.html, troque CENA pelo id e mude a linha "const D" à mão. -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+    }
+    #CENA-tr,
+    #CENA-cam {
+      position: absolute;
+      inset: 0;
+    }
+    #CENA-parede {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1180px;
+    }
+    .CENA-card {
+      position: absolute;
+      width: 620px;
+      padding: 30px 34px 26px;
+      background: #f4eee3;
+      border-radius: 6px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      color: #19130e;
+      opacity: 0;
+    }
+    .CENA-tit {
+      position: relative;
+      font-size: 44px;
+      line-height: 52px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .CENA-mt {
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      bottom: 2px;
+      height: 22px;
+      background: var(--gold, #f3b53f);
+      transform-origin: 0% 50%;
+      transform: scaleX(0);
+    }
+    .CENA-tx {
+      position: relative;
+    }
+    .CENA-fonte {
+      margin-top: 16px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #6d6157;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-tr">
+      <div id="CENA-cam">
+        <div id="CENA-parede" data-layout-allow-overlap></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 6, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const MANCHETES = [
+        { texto: "Troque pela primeira manchete do vídeo", fonte: "Veículo", data: "dd/mm/aaaa" },
+        { texto: "Cada manchete com a fonte e a data de verdade", fonte: "Veículo", data: "dd/mm/aaaa" },
+        { texto: "Texto recriado, nunca print do site", fonte: "Veículo", data: "dd/mm/aaaa" },
+        { texto: "Até oito cartões cabem na parede", fonte: "Veículo", data: "dd/mm/aaaa" },
+        { texto: "A mais forte vai para o centro", fonte: "Veículo", data: "dd/mm/aaaa" },
+        { texto: "As outras apagam por trás dela", fonte: "Veículo", data: "dd/mm/aaaa" },
+      ];
+      const DESTAQUE = 4;
+      const T = {
+        primeira: 0.15,
+        // as manchetes caem até a metade da cena (ou até a palavra que você escolher)
+        ultima: Math.min(at("toda", 1, D * 0.5), D - 2),
+      };
+      T.passo = MANCHETES.length > 1 ? (T.ultima - T.primeira) / (MANCHETES.length - 1) : 0;
+      T.destaque = Math.max(T.ultima + 0.5, Math.min(at("forte", 1, D - 2), D - 1.6));
+      const SFX = MANCHETES.map((m, i) => ["tick", T.primeira + i * T.passo + 0.02]).concat([["whoosh", T.destaque]]);
+      // tempos:end
+      // lugares dos cartões (centro x, centro y, giro em graus) dentro da área da cena (y 200 a 1180)
+      const LUGAR = [
+        [400, 330, -4], [690, 520, 3], [380, 700, 2], [700, 860, -3],
+        [430, 1000, -2], [640, 420, 5], [520, 620, -6], [600, 930, 4],
+      ];
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      const parede = document.getElementById("CENA-parede");
+      parede.innerHTML = MANCHETES.slice(0, 8)
+        .map(
+          (m, i) =>
+            `<div id="CENA-c${i}" class="CENA-card" style="left: ${LUGAR[i][0] - 310}px; top: ${LUGAR[i][1] - 90}px"><div class="CENA-tit">` +
+            `${i === DESTAQUE ? `<span id="CENA-mt" class="CENA-mt"></span>` : ""}<span class="CENA-tx">${esc(m.texto)}</span></div>` +
+            `<div class="CENA-fonte">${esc(m.fonte)} · ${esc(m.data)}</div></div>`,
+        )
+        .join("");
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      const M = window.MOV;
+      if (M) M.entra_cena(tl, "CENA", ENTRA);
+      tl.fromTo("#CENA-cam", { scale: 1, transformOrigin: "50% 40%" }, { scale: 1.07, duration: D + TAIL, ease: "none" }, 0);
+      MANCHETES.slice(0, 8).forEach(function (m, i) {
+        const [x, y, r] = LUGAR[i];
+        const el = "#CENA-c" + i;
+        const t = T.primeira + i * T.passo;
+        gsap.set(el, { rotation: r, zIndex: i + 1 });
+        tl.fromTo(el, { opacity: 0, scale: 1.35, rotation: r + 7 }, { opacity: 1, scale: 1, rotation: r, duration: 0.28, ease: "power3.out" }, t);
+        // tranco: a parede inteira sente o cartão cair
+        tl.fromTo("#CENA-parede", { y: 0 }, { y: 6, duration: 0.05, ease: "none", yoyo: true, repeat: 1, immediateRender: false }, t + 0.2);
+      });
+      // a mais forte vai para o centro, as outras apagam
+      const outras = MANCHETES.slice(0, 8).map((m, i) => "#CENA-c" + i).filter((s, i) => i !== DESTAQUE);
+      tl.to(outras, { opacity: 0.22, filter: "blur(3px)", duration: 0.4, ease: "power2.out" }, T.destaque);
+      // para o centro (x 540, y 690): o cartão anda pela diferença entre o lugar dele e o centro
+      const [dx, dy] = LUGAR[DESTAQUE];
+      tl.set("#CENA-c" + DESTAQUE, { zIndex: 20 }, T.destaque);
+      tl.to("#CENA-c" + DESTAQUE, { x: 540 - dx, y: 690 - dy, rotation: 0, scale: 1.2, duration: 0.55, ease: "power3.inOut" }, T.destaque);
+      tl.to("#CENA-mt", { scaleX: 1, duration: 0.4, ease: "power2.out" }, T.destaque + 0.5);
+      if (M) M.sai_cena(tl, "CENA", SAI, D);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

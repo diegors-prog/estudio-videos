@@ -1,0 +1,141 @@
+<template>
+  <!-- Efeito 05 · Mockup de celular (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       Um celular feito em CSS (sem imagem de aparelho de marca) gira devagar em 3D enquanto a conversa da tela anda.
+       Troque o conteúdo de #CENA-tela por um print (<img src="assets/..." style="width: 100%">) ou por uma gravação
+       de tela (<video class="clip" ...>, com data-start, data-duration e data-media-start). Itens parecidos no registry:
+       device-frame-stage e multi-device-splay (1920x1080).
+       No vídeo falado: "modelo": "mockup-de-celular"; fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(760px 640px at 50% 640px, #3a2614 0%, #120c08 72%);
+    }
+    #CENA-palco {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1380px;
+      perspective: 1600px;
+      perspective-origin: 540px 690px;
+    }
+    #CENA-cel {
+      position: absolute;
+      left: 305px;
+      top: 220px;
+      width: 470px;
+      height: 940px;
+      border-radius: 64px;
+      background: #0b0806;
+      box-shadow: 0 0 0 4px #3b2c1f, 0 50px 90px rgba(0, 0, 0, 0.6);
+      transform-origin: 50% 50%;
+    }
+    #CENA-tela {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      width: 438px;
+      height: 908px;
+      border-radius: 50px;
+      overflow: hidden;
+      background: #f6efe4;
+    }
+    #CENA-ilha {
+      position: absolute;
+      left: 159px;
+      top: 30px;
+      width: 120px;
+      height: 32px;
+      border-radius: 16px;
+      background: #0b0806;
+    }
+    #CENA-topo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 438px;
+      height: 140px;
+      background: #1b1208;
+      color: #f5ede2;
+      font-size: 30px;
+      font-weight: 800;
+      padding: 76px 28px 0;
+      box-sizing: border-box;
+    }
+    #CENA-fio {
+      position: absolute;
+      left: 0;
+      top: 165px;
+      width: 438px;
+    }
+    .CENA-bal {
+      margin: 0 22px 18px;
+      padding: 16px 20px;
+      border-radius: 22px;
+      font-size: 29px;
+      font-weight: 600;
+      line-height: 1.28;
+      max-width: 340px;
+    }
+    .CENA-eu {
+      margin-left: auto;
+      background: #1b1208;
+      color: #f5ede2;
+      border-bottom-right-radius: 6px;
+    }
+    .CENA-ele {
+      background: #ffffff;
+      color: #1b1208;
+      border-bottom-left-radius: 6px;
+      box-shadow: 0 3px 10px rgba(27, 18, 8, 0.12);
+    }
+    .CENA-ele b {
+      color: #a8670b;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-palco">
+      <div id="CENA-cel">
+        <div id="CENA-tela">
+          <div id="CENA-fio" data-layout-allow-overlap>
+            <div id="CENA-m0" class="CENA-bal CENA-eu">edita minha gravação com as telas por cima</div>
+            <div id="CENA-m1" class="CENA-bal CENA-ele">Cortei os silêncios e pus 7 telas no lugar certo.</div>
+            <div id="CENA-m2" class="CENA-bal CENA-eu">e o áudio?</div>
+            <div id="CENA-m3" class="CENA-bal CENA-ele">Pronto: <b>1080x1920, 30 fps, -14 LUFS</b>.</div>
+          </div>
+          <div id="CENA-topo">Claude Code</div>
+          <div id="CENA-ilha"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        msg: [0.35, Math.min(1.4, D * 0.22), Math.min(2.5, D * 0.38), at("pronto", 1, Math.min(3.5, D * 0.52))], // quando cada balão entra
+      };
+      const SFX = T.msg.map((t) => ["pop", t + 0.05]);
+      // tempos:end
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      // o aparelho entra de baixo e fica girando devagar de um lado para o outro
+      tl.fromTo("#CENA-cel", { y: 260, opacity: 0, rotationY: -32, rotationX: 14 }, { y: 0, opacity: 1, rotationY: -20, rotationX: 10, duration: 0.6, ease: "power3.out" }, 0);
+      tl.to("#CENA-cel", { rotationY: 18, rotationX: 4, duration: Math.max(1, D - 0.6), ease: "sine.inOut" }, 0.6);
+      // os balões aparecem um a um; quando passam da tela, a conversa sobe
+      T.msg.forEach(function (t, i) {
+        tl.fromTo("#CENA-m" + i, { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.8)" }, t);
+      });
+      tl.to("#CENA-fio", { y: -150, duration: 0.5, ease: "power2.inOut" }, T.msg[3] - 0.1);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

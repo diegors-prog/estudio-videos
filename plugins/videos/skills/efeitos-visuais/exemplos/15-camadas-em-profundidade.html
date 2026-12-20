@@ -1,0 +1,103 @@
+<template>
+  <!-- Efeito 15 · Camadas em profundidade (catálogo da skill efeitos-visuais). Vertical 1080x1920, ação entre y 200 e 1180.
+       Uma imagem parada vira quatro camadas que andam em velocidades diferentes (paralaxe): fundo devagar, título,
+       pessoa e frente mais rápido. Dá volume sem filmar de novo. Mídia: assets/efeitos/foto-recorte.png (a pessoa sem
+       fundo: remove-background da HyperFrames, ver Tela verde no catálogo). Troque TITULO e os cartões da frente.
+       Itens parecidos no registry: camera-rig-depth-stack e caption-parallax-layers (1920x1080).
+       No vídeo falado: "modelo": "camadas-em-profundidade"; fora dele, copie, troque CENA e a linha "const D". -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      background: #120c08;
+    }
+    .CENA-cam {
+      position: absolute;
+      inset: 0;
+    }
+    #CENA-grade {
+      position: absolute;
+      left: -200px;
+      top: -100px;
+      width: 1480px;
+      height: 1600px;
+      background-color: #1d140c;
+      background-image: linear-gradient(rgba(243, 181, 63, 0.16) 2px, transparent 2px), linear-gradient(90deg, rgba(243, 181, 63, 0.16) 2px, transparent 2px);
+      background-size: 90px 90px;
+    }
+    #CENA-luz {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(620px 560px at 50% 640px, rgba(18, 12, 8, 0) 0%, rgba(18, 12, 8, 0.85) 100%);
+    }
+    #CENA-titulo {
+      position: absolute;
+      left: -100px;
+      top: 300px;
+      width: 1280px;
+      text-align: center;
+      font-size: 196px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: #f3b53f;
+      line-height: 1;
+    }
+    #CENA-pessoa {
+      position: absolute;
+      left: 108px;
+      top: 210px;
+      width: 864px;
+      height: 1080px;
+      object-fit: contain;
+    }
+    .CENA-cartao {
+      position: absolute;
+      padding: 18px 30px;
+      border-radius: 20px;
+      background: #f6efe4;
+      color: #1b1208;
+      font-size: 36px;
+      font-weight: 800;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div id="CENA-c0" class="CENA-cam"><div id="CENA-grade"></div></div>
+    <div id="CENA-luz"></div>
+    <div id="CENA-c1" class="CENA-cam"><div id="CENA-titulo">CAMADAS</div></div>
+    <div id="CENA-c2" class="CENA-cam"><img id="CENA-pessoa" src="assets/efeitos/foto-recorte.png" alt="" /></div>
+    <div id="CENA-c3" class="CENA-cam">
+      <div class="CENA-cartao" style="left: 40px; top: 860px; transform: rotate(-4deg)">fundo · título · você</div>
+      <div class="CENA-cartao" style="left: 700px; top: 1000px; transform: rotate(3deg)">+ frente</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 7, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        entra: 0.2, // as camadas se separam
+      };
+      const FATOR = [0.2, 0.5, 1, 1.8]; // quanto cada camada anda (fundo, título, pessoa, frente)
+      const PASSO = 110; // o quanto a "câmera" anda na cena inteira, em px, para a camada de fator 1
+      const SFX = [["whoosh", T.entra + 0.05]];
+      // tempos:end
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      // a câmera anda da direita para a esquerda e sobe um pouco: cada camada anda o seu fator disso
+      FATOR.forEach(function (f, i) {
+        tl.fromTo("#CENA-c" + i, { x: PASSO * f * 0.5, y: 30 * f, scale: 1 + 0.02 * f }, { x: -PASSO * f * 0.5, y: -30 * f, scale: 1 + 0.06 * f, duration: D, ease: "sine.inOut" }, 0);
+      });
+      // na entrada, título e frente chegam de longe, para mostrar que são camadas soltas
+      tl.fromTo("#CENA-titulo", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, T.entra);
+      tl.fromTo("#CENA-c3 .CENA-cartao", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.8)", stagger: 0.15 }, T.entra + 0.4);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>
