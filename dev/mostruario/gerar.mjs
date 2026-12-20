@@ -32,19 +32,19 @@ const MIN_TRECHO = 6;
 // segundo, dentro do trecho, do quadro que melhor mostra cada efeito (carrossel e folha de conferência)
 const REP = {
   "parede-de-manchetes": (d) => d - 0.8,
-  "zoom-que-atravessa": () => 2.4,
+  "zoom-que-atravessa": () => 1.6, // logo antes do mergulho: celular nítido, sem desfoque
   vertigem: () => 2.7,
   "tela-verde": () => 1.95,
   "mockup-de-celular": (d) => Math.min(4.6, d - 1),
   "zoom-digital": () => 2.2,
   "recorte-de-papel": () => 1.95,
-  "mundo-de-interface": (d) => d * 0.5,
+  "mundo-de-interface": () => 0.55, // o momento com mais janelas na tela e nenhuma cortada
   orbita: () => 3,
   "quebra-de-moldura": () => 2.6,
   "rabisco-tremido": () => 2.6,
   "texto-adesivo": () => 3,
   "antes-e-depois": () => 2.9,
-  "recuo-que-revela": () => 2.1,
+  "recuo-que-revela": () => 4.5, // depois do recuo: o painel inteiro
   "camadas-em-profundidade": () => 2.6,
 };
 // ajustes só do mostruário (a cena do vídeo falado foi feita para outra área da tela)
