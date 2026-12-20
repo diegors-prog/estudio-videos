@@ -1,0 +1,62 @@
+# Movimento
+
+Gramática tirada de vídeos curtos de educação técnica que seguram a atenção (rosto embaixo, tela em cima, corte na
+batida da fala) e testada num vídeo de 2 min. Os modelos de cena já seguem; uma cena nova segue também. As funções
+estão em `assets/motion.js` do projeto (`window.MOV`).
+
+## Corte e transição
+
+- **Corte seco** na batida da fala é o padrão: a tela troca no quadro em que a palavra começa (o retime põe o trecho
+  0,1 s antes da palavra).
+- **Transições animadas: no máximo 3 ou 4 no vídeo**, entre duas cenas do mesmo layout:
+  - `push`: a cena sai para cima e a próxima sobe junto, 0,45 s, `expo.inOut`;
+  - `whip`: sai para a esquerda e a próxima entra pela direita, 0,4 s, `expo.inOut`, com desfoque só na horizontal
+    (`feGaussianBlur` "40 0") que chega ao máximo **no meio** do movimento, onde a velocidade é maior.
+  O retime acerta tudo pelo `"transicao"` do timing.json: a cena anterior ganha o tempo da saída (TAIL) e as duas
+  fazem o mesmo movimento na mesma curva (`M.sai_cena`, `M.entra_cena`).
+- **Troca do rosto animada** (`rostoAnimado`): o rosto encolhe da tela cheia para a caixa de baixo (clip-path, 0,45 s,
+  `expo.inOut`). Use nas viradas: a primeira tela depois da abertura e a volta ao rosto no fim. As outras trocas de
+  layout são corte seco.
+
+## Dentro da cena
+
+- **Câmera:** empurrão lento e contínuo de 1,00 para 1,05-1,12 durante a cena, linear, sem volta (`M.camera`). Um
+  corte dentro da cena zera a câmera no mesmo quadro (`M.zera`).
+- **Soco:** a câmera vai até a linha que importa e volta, 0,6 s `power2.inOut`, escala **até ~1,22** (`M.soco`); acima
+  disso a borda da janela sai do quadro.
+- **Entradas:** cartões, chips e títulos com mola (`back.out(1.5-1.7)`, de 0,75-0,85 de escala, `M.mola`); janelas
+  grandes sobem 80-90 px com `power3.out` em 0,55 s (`M.janela`); listas em cascata de 0,07-0,15 s (`M.linhas`).
+- **Ênfase:** marca-texto da esquerda para a direita em 0,35 s (`M.marca`), sublinhado que corre (`M.sublinha`),
+  contorno de foco num print (`M.foco`), linha de código que se digita (`M.digita`), número que conta até o valor
+  (`M.conta`, formato brasileiro).
+- **Fundo vivo:** as três manchas de luz do index.html derivam devagar o vídeo inteiro (paralaxe contra as janelas).
+
+## Texto
+
+- **Legenda:** 1 a 3 palavras por grupo, na faixa livre entre a cena e o rosto (y 1195); a palavra falada fica na cor
+  de destaque e 8% maior. Em cena `full`, embaixo (y 1700) ou onde o trecho pedir (`"legenda"` no timing.json).
+- **Palavras grandes:** cada linha pula quando é falada e fica pelo menos 1,1 s; a legenda some enquanto isso.
+- **Leitura:** um texto da tela precisa de ~0,5 s + 0,3 s por palavra parado. O `check` avisa (`line_unread`) quando
+  não dá; prenda a entrada a uma palavra mais cedo da frase.
+
+## O que já deu errado
+
+- Linha de código maior que a janela teve o fim (um identificador) cortado na borda. 34 px de mono cabem ~32
+  caracteres: quebre à mão, com a continuação sem número de linha.
+- Desfoque do whip no fim do movimento parece erro de foco; no meio parece velocidade.
+- Efeitos sonoros gravados baixos demais (-18 a -22 dBFS de pico) sumiram no vídeo. Por baixo de voz, os volumes do
+  retime ficam entre 0,25 e 0,45 e o master nivela o resto.
+- Tela que muda no começo da frase, e não na palavra que a pede, parece adiantada: prenda a batida com `at()`.
+- `font-family: var(--x)` esconde a fonte da HyperFrames, que só embute as fontes que reconhece pelo nome: escreva
+  "Inter" e "JetBrains Mono" (ou outra da lista dela) com todas as letras.
+- Tag escrita dentro de comentário HTML (um `<audio ...>` de exemplo) confunde os scripts que procuram as tags: não
+  escreva tags em comentários do index.html.
+- Soco mirado no centro (x 540) de uma janela com texto alinhado à esquerda cortou o começo das linhas ("rase 2"
+  em vez de "frase 2"): somados, soco e câmera passam de 1,2. Mire à esquerda do centro (x ≈ 420) e confira um
+  quadro no meio do soco; a borda da janela sair do quadro é normal, o texto não.
+- Cartão que entra na última palavra da frase fica menos de 1 s na tela e não dá para ler. No modelo `lista`, os
+  cartões entram até 2 s antes de a cena sair e acendem na palavra.
+- Em Inter 900 o espaço entre palavras é estreito e a legenda parecia uma palavra só: a pílula leva
+  `word-spacing: 0.12em`.
+- Os avisos de área segura do TikTok e do Reels na faixa da legenda e nas bordas são esperados neste layout (feito
+  para LinkedIn e Shorts). Para TikTok, afaste o conteúdo 60 px das bordas.

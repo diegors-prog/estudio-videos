@@ -1,4 +1,4 @@
-// Roda os testes do garimpo sem tocar em nada da pessoa: casa falsa numa pasta temporária, chaves vazias, Apify
+// Roda os testes (garimpo e video-falado) sem tocar em nada da pessoa: casa falsa numa pasta temporária, chaves vazias, Apify
 // simulada (fetch falso) e sites em servidor local. Uso, na raiz do repositório: node dev/testes/rodar.mjs
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -16,7 +16,7 @@ const env = {
   TESTE_BASE: base, HOME: casa, USERPROFILE: casa,
   APIFY_TOKEN: "", GEMINI_API_KEY: "", YOUTUBE_API_KEY: "", GARIMPO_PASTA: "", CONTEUDO_PASTA: "",
 };
-const testes = ["garimpo.test.mjs", "graves.test.mjs", "medios.test.mjs"].map((f) => join(aqui, f));
+const testes = ["garimpo.test.mjs", "graves.test.mjs", "medios.test.mjs", "video-falado.test.mjs"].map((f) => join(aqui, f));
 const r = spawnSync(process.execPath, ["--test", ...testes], { env, stdio: "inherit" });
 rmSync(base, { recursive: true, force: true });
 process.exit(r.status ?? 1);

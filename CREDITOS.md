@@ -17,8 +17,12 @@ Internacional (CC BY-NC 4.0)**. O texto completo está em [LICENSE](LICENSE).
   oficial.
 - **Fonte Permanent Marker** (Font Diner): Apache-2.0, com o `LICENSE.txt` ao lado dela em
   `plugins/videos/skills/antes-e-depois/assets/fonts/`.
-- **Efeitos sonoros**: vêm da skill `media-use` da HyperFrames, instalada à parte. A trilha é baixada pela pessoa, que
-  responde pela licença dela.
+- **Efeitos sonoros**: vêm da skill `media-use` da HyperFrames, instalada à parte (também no `video-falado`). A trilha
+  é baixada pela pessoa, que responde pela licença dela.
+- **Transcrição da fala** (`video-falado`): Parakeet (NVIDIA, modelo parakeet-tdt-0.6b-v3 pelo sherpa-onnx, licença
+  CC BY 4.0) ou Whisper (whisper.cpp, MIT), baixados e rodados pela própria HyperFrames no computador da pessoa.
+- **Fontes Inter e JetBrains Mono** (`video-falado`): SIL Open Font License; vêm embutidas na HyperFrames, não neste
+  repositório.
 
 ## Serviços usados com a conta da própria pessoa
 

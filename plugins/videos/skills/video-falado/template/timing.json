@@ -1,0 +1,12 @@
+{
+  "_leia": "Trechos da tela, na ordem. Cada um começa quando a frase dele começa a ser falada (\"frase\": número em captions/frases.json, a partir de 1) ou, com \"palavra\", quando essa palavra da frase é falada (\"vez\": 2 para a segunda vez que ela aparece). Vai até o começo do próximo. layout: face (rosto na tela toda, sem cena), split (cena em cima, rosto na caixa de baixo), full (cena na tela toda). \"modelo\": de qual modelo de cena criar compositions/<id>.html se ele ainda não existir (janela, codigo, numero, lista, link). \"rostoAnimado\": true anima a troca do rosto que entra neste trecho. \"transicao\": push ou whip entre duas cenas (no máximo 3 ou 4 no vídeo; as outras trocas são corte seco). \"legenda\": y do topo da legenda neste trecho, se a cena precisar. Depois de mudar, rode: node <skill>/scripts/retime.mjs <projeto>",
+  "sequence": [
+    { "id": "abertura", "layout": "face", "frase": 1 },
+    { "id": "s02-tomadas", "modelo": "janela", "layout": "split", "frase": 2, "rostoAnimado": true },
+    { "id": "s03-legenda", "modelo": "codigo", "layout": "split", "frase": 3, "transicao": "push" },
+    { "id": "s04-vezes", "modelo": "numero", "layout": "split", "frase": 4 },
+    { "id": "s05-serve", "modelo": "lista", "layout": "split", "frase": 5, "transicao": "whip" },
+    { "id": "rosto-2", "layout": "face", "frase": 6 },
+    { "id": "s07-link", "modelo": "link", "layout": "split", "frase": 7, "rostoAnimado": true }
+  ]
+}

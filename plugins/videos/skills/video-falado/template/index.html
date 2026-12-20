@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/motion.js"></script>
+    <link rel="stylesheet" href="assets/theme.css" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        font-family: "Inter", sans-serif;
+      }
+      /* ---------- fundo: escuro com três manchas de luz que derivam devagar (atrás de todas as cenas) ---------- */
+      #bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        background: radial-gradient(1300px 1050px at 50% -4%, var(--chao-1) 0%, var(--chao-2) 52%, var(--chao-3) 100%);
+      }
+      .bg-blob {
+        position: absolute;
+        border-radius: 50%;
+      }
+      #bg-a {
+        left: -520px;
+        top: -360px;
+        width: 1500px;
+        height: 1200px;
+        background: radial-gradient(closest-side, rgba(var(--luz-1), 0.2), rgba(var(--luz-1), 0.07) 55%, rgba(var(--luz-1), 0) 100%);
+      }
+      #bg-b {
+        left: 180px;
+        top: 760px;
+        width: 1400px;
+        height: 1500px;
+        background: radial-gradient(closest-side, rgba(var(--luz-2), 0.22), rgba(var(--luz-2), 0.08) 50%, rgba(var(--luz-2), 0) 100%);
+      }
+      #bg-c {
+        left: -200px;
+        top: 420px;
+        width: 1500px;
+        height: 620px;
+        background: radial-gradient(closest-side, rgba(var(--luz-3), 0.09), rgba(var(--luz-3), 0.03) 60%, rgba(var(--luz-3), 0) 100%);
+      }
+      #bg-vig {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(1200px 1700px at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.45) 100%);
+      }
+      /* ---------- rosto: UM elemento só. #face-frame recorta (clip-path) a tela cheia ou a caixa de baixo;
+           #face-media enquadra a gravação dentro da caixa. ---------- */
+      #face {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+      }
+      #face-frame {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        clip-path: inset(0px 0px 0px 0px round 0px);
+      }
+      #face-media {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+        background: #555555;
+      }
+      #rosto {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1080px;
+        height: 1920px;
+        object-fit: cover;
+      }
+      /* lugar do rosto enquanto a gravação não chega */
+      .ph-head {
+        position: absolute;
+        left: 400px;
+        top: 520px;
+        width: 280px;
+        height: 340px;
+        border-radius: 50%;
+        background: #606060;
+      }
+      .ph-body {
+        position: absolute;
+        left: 170px;
+        top: 900px;
+        width: 740px;
+        height: 1100px;
+        border-radius: 360px 360px 0 0;
+        background: #606060;
+      }
+      .ph-lab {
+        position: absolute;
+        left: 0;
+        top: 1000px;
+        width: 1080px;
+        text-align: center;
+        font-family: "Inter", sans-serif;
+        font-weight: 700;
+        font-size: 44px;
+        line-height: 56px;
+        letter-spacing: 0.08em;
+        color: #f0f0f0;
+      }
+      /* legenda (e as palavras grandes) por cima das cenas e do rosto */
+      #legenda {
+        z-index: 5;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+      <div id="bg" aria-hidden="true">
+        <div id="bg-a" class="bg-blob" data-layout-allow-overflow></div>
+        <div id="bg-b" class="bg-blob" data-layout-allow-overflow></div>
+        <div id="bg-c" class="bg-blob" data-layout-allow-overflow></div>
+        <div id="bg-vig"></div>
+      </div>
+      <!-- Cenas: geradas pelo retime.mjs (skill video-falado) a partir de timing.json. Não edite entre os marcadores. -->
+      <!-- cenas:inicio -->
+      <!-- cenas:fim -->
+      <!-- Rosto: um elemento só. Sem gravação, um lugar cinza; o tomadas.mjs montar põe a gravação montada
+           (assets/rosto/rosto.mp4, com o som) entre os marcadores rosto-midia. -->
+      <div id="face" aria-hidden="true">
+        <div id="face-frame">
+          <div id="face-media">
+            <!-- rosto-midia:inicio -->
+            <div class="ph-head"></div>
+            <div class="ph-body"></div>
+            <div class="ph-lab">ROSTO</div>
+            <!-- rosto-midia:fim -->
+          </div>
+        </div>
+      </div>
+      <!-- legenda:inicio -->
+      <!-- legenda:fim -->
+      <!-- Trilha (opcional): entre os marcadores trilha, um áudio com id "trilha" na faixa 10 (references/som.md da
+           skill). O retime acerta a duração dele. -->
+      <!-- trilha:inicio -->
+      <!-- trilha:fim -->
+      <!-- efeitos:inicio -->
+      <!-- efeitos:fim -->
+    </div>
+    <script>
+      (function () {
+        // rosto:inicio (o retime.mjs reescreve este bloco a partir de timing.json)
+        const ROSTO = [{ t: 0, de: null, para: "face", anima: false }];
+        const TOTAL = 10;
+        // rosto:fim
+
+        // Estados do rosto. clip-path sempre no mesmo formato, para o GSAP interpolar.
+        // CAIXA enquadra o rosto da gravação vertical dentro da caixa de baixo (layout split): y desce a gravação
+        // (800 = o rosto, que na gravação fica perto de y 500-1000, aparece na caixa de 1290 a 1890); scale aproxima.
+        const CAIXA = { y: 800, scale: 1 };
+        const ESTADO = {
+          face: { clip: "inset(0px 0px 0px 0px round 0px)", media: { y: 0, scale: 1 } },
+          split: { clip: "inset(1290px 40px 30px 40px round 40px)", media: CAIXA },
+          full: { clip: "inset(960px 540px 960px 540px round 40px)", media: CAIXA },
+        };
+        // só nas trocas marcadas "rostoAnimado" em timing.json; as outras são corte seco
+        const ANIM = { duration: 0.45, ease: "expo.inOut" };
+
+        const tl = gsap.timeline({ paused: true });
+
+        // fundo: as manchas de luz derivam devagar o filme inteiro (paralaxe contra as janelas que empurram)
+        const fases = [0, TOTAL * 0.3, TOTAL * 0.62, TOTAL];
+        const A = [{ x: 0, y: 0, rotation: 0, scale: 1 }, { x: 320, y: 240, rotation: 8, scale: 1.12 }, { x: 120, y: 520, rotation: -6, scale: 0.95 }, { x: 380, y: 300, rotation: 4, scale: 1.08 }];
+        const B = [{ x: 0, y: 0, rotation: 0, scale: 1 }, { x: -260, y: -220, rotation: -10, scale: 1.1 }, { x: -60, y: -480, rotation: 6, scale: 1.18 }, { x: -320, y: -140, rotation: -4, scale: 1 }];
+        const C = [{ x: 0, y: 0, rotation: 0, scale: 1 }, { x: 180, y: -160, rotation: 4, scale: 1.1 }, { x: -140, y: 260, rotation: -5, scale: 0.92 }, { x: 60, y: 60, rotation: 2, scale: 1.05 }];
+        [["#bg-a", A], ["#bg-b", B], ["#bg-c", C]].forEach(function (b) {
+          for (let i = 1; i < fases.length; i++) {
+            tl.fromTo(b[0], b[1][i - 1], Object.assign({ duration: fases[i] - fases[i - 1], ease: "sine.inOut" }, b[1][i]), fases[i - 1]);
+          }
+        });
+
+        // rosto: corte seco em cada troca de layout; animação só onde timing.json pede
+        function aplica(t, e) {
+          tl.set("#face-frame", { clipPath: ESTADO[e].clip }, t);
+          tl.set("#face-media", Object.assign({}, ESTADO[e].media), t);
+        }
+        if (ROSTO.length) {
+          gsap.set("#face-frame", { clipPath: ESTADO[ROSTO[0].para].clip });
+          gsap.set("#face-media", Object.assign({}, ESTADO[ROSTO[0].para].media));
+        }
+        ROSTO.forEach(function (m) {
+          if (!m.anima || !m.de) return aplica(m.t, m.para);
+          tl.fromTo("#face-frame", { clipPath: ESTADO[m.de].clip }, Object.assign({ clipPath: ESTADO[m.para].clip }, ANIM), m.t);
+          tl.fromTo("#face-media", Object.assign({}, ESTADO[m.de].media), Object.assign({}, ESTADO[m.para].media, ANIM), m.t);
+        });
+        tl.set({}, {}, TOTAL);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

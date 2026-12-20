@@ -34,6 +34,12 @@ estudio-videos/
         ├── video-de-texto/             texto vira vídeo animado
         │   ├── references/             projeto-modelo, som, lições
         │   └── scripts/                pasta.mjs, efeitos.mjs, master.mjs
+        ├── video-falado/               gravação da pessoa + telas por cima; tempos tirados da fala
+        │   ├── references/             roteiro, gravacao, movimento, projeto-modelo
+        │   ├── scripts/                novo.mjs, retime.mjs, tomadas.mjs
+        │   │   └── lib/                tomadas.mjs (puro), tempos.mjs (puro), legenda.mjs, sons.mjs, midia.mjs (FFmpeg)
+        │   └── template/               index.html, assets/ (motion.js, theme.css), cenas/<modelo>.html (prefixo CENA),
+        │                               timing.json e captions/frases.json de demonstração
         ├── roteiro/                    roteiro falado pelo método kishotenketsu (anúncio e post orgânico)
         │   └── references/             metodo.md, caminhos, producao, espanhol, negocio-modelo
         ├── espiao/                     vídeos que cresceram no nicho -> moldes (forma reaproveitável)
@@ -49,6 +55,25 @@ propor, cuidados técnicos) e o visual em `<pacote>.mjs`. Os dois são procurado
 (ramos criados pela pessoa, fora do plugin, que sobrevivem às atualizações) e depois na skill
 (`references/ramos/`, `scripts/ramos/`). Ramo novo = um `.md` novo; o pacote visual é opcional (pode reusar o mais
 parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da pessoa, com aviso.
+
+## Vídeo falado (video-falado)
+
+- O tempo vem da fala. `captions/frases.json` (roteiro) + `captions/palavras.json` (tempos reais, do `tomadas.mjs
+  montar`) ou estimativa (0,38 s por palavra) -> `timing.json` (trechos presos a frase ou palavra) -> `retime.mjs`
+  reescreve hosts, trocas do rosto, duração, a linha `const D = ...` de cada cena (com `W`, as falas da cena), a
+  legenda e os efeitos. Nada de tempo escrito à mão fora do bloco `T` das cenas.
+- Modelos de cena com o prefixo `CENA` (trocado pelo id). O bloco de tempos é JavaScript puro, avaliado no Node para
+  ler o `SFX`: nada de `window`/`gsap` dentro dele.
+- Escolha de tomadas: alinhamento por programação dinâmica a partir das âncoras (1ª ou 2ª palavra da frase), parada
+  na próxima largada da mesma frase; padrão = a última inteira. Puro em `lib/tomadas.mjs`, coberto por
+  `dev/testes/video-falado.test.mjs` (transcrições falsas).
+- A transcrição é a `transcribe` da HyperFrames (versão do `hf.mjs`), numa pasta isolada (`gravacao/transcricao/<n>/`):
+  ela reescreve scripts de legenda dos .html da pasta em que roda, então nunca rode na raiz do projeto. Motor padrão
+  Parakeet (o `transcrever` roda `models install parakeet` antes, idempotente): o Whisper da 0.10.15 compila o
+  whisper.cpp no Windows e no Linux, e a compilação falhou numa VPS (AVX-512).
+- Sons: nenhum arquivo de áudio no plugin. Efeitos da `media-use` pelo `efeitos.mjs` da `video-de-texto` (faixas
+  11-29); trilha da pessoa na faixa 10; rosto na 3; legenda na 2; cenas alternam 0 e 1.
+- Fontes pelo nome literal (Inter, JetBrains Mono): `var()` em `font-family` impede a HyperFrames de embutir.
 
 ## Conteúdo e clientes (roteiro, espião, maestro, assistir-video, garimpo)
 
@@ -387,6 +412,6 @@ tempos.
 ## Para lançar uma versão
 
 Suba o `version` de `plugins/videos/.claude-plugin/plugin.json`, gravando o arquivo sem BOM (com BOM, o
-`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo,
+`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo e do video-falado,
 com casa falsa e sem rede: precisam passar todos) e `claude plugin validate .` e
 `claude plugin validate plugins/videos` na raiz do repositório.

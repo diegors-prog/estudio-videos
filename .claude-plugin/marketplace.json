@@ -10,7 +10,7 @@
     {
       "name": "videos",
       "source": "./plugins/videos",
-      "description": "Vídeos verticais com HyperFrames e conteúdo para Instagram: antes e depois, imagem, vídeo de texto, roteiro, espião, maestro, revisão com som, garimpo de clientes no Instagram e preparo do computador."
+      "description": "Vídeos verticais com HyperFrames e conteúdo para Instagram: antes e depois, imagem, vídeo de texto, vídeo falado, roteiro, espião, maestro, revisão com som, garimpo de clientes no Instagram e preparo do computador."
     }
   ]
 }

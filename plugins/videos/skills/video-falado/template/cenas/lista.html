@@ -1,0 +1,110 @@
+<template>
+  <!-- Modelo "lista" (skill video-falado): três cartões ("quando usar", "serve para", três caminhos). Cada cartão
+       entra com mola e acende na palavra em que é falado. Para dois ou quatro cartões: tire ou copie um .use-card
+       (e o T/SFX dele) e ajuste os "top". -->
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+    }
+    #CENA-eye {
+      position: absolute;
+      left: 60px;
+      top: 150px;
+    }
+    #CENA-c1 {
+      top: 220px;
+    }
+    #CENA-c2 {
+      top: 520px;
+    }
+    #CENA-c3 {
+      top: 820px;
+    }
+    .CENA-card {
+      height: 270px;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" class="fx" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-stage" class="stage">
+      <div id="CENA-tr" class="tr">
+        <div id="CENA-cam" class="cam">
+          <div id="CENA-pun" class="pun">
+            <div id="CENA-eye" class="eyebrow">serve para</div>
+            <div id="CENA-c1" class="use-card CENA-card">
+              <div class="use-lab">1</div>
+              <div class="use-tx">mostrar uma ferramenta</div>
+              <div class="use-det">o print em cima, você embaixo</div>
+            </div>
+            <div id="CENA-c2" class="use-card CENA-card">
+              <div class="use-lab">2</div>
+              <div class="use-tx">explicar um código</div>
+              <div class="use-det">a linha que importa se digita</div>
+            </div>
+            <div id="CENA-c3" class="use-card CENA-card">
+              <div class="use-lab">3</div>
+              <div class="use-tx">comparar caminhos</div>
+              <div class="use-det">um cartão para cada um</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 5, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        eye: 0.1,
+        c1: at("mostrar", 1, 0.7),
+        c2: at("explicar", 1, 2.0),
+        c3: at("comparar", 1, 3.2),
+      };
+      const SFX = [
+        ["pop", T.c1],
+        ["pop", T.c2],
+        ["pop", T.c3],
+      ];
+      // tempos:end
+      const M = window.MOV;
+      const tl = gsap.timeline({ paused: true });
+      const OURO = M.cor("--gold", "#f3b53f");
+      const ACESO = { borderColor: OURO, duration: 0.25, ease: "power2.out" };
+      const APAGA = { borderColor: M.cor("--line", "#3a2c21"), duration: 0.25, ease: "power2.out" };
+
+      M.entra_cena(tl, "CENA", ENTRA);
+      M.camera(tl, "#CENA-cam", 0, D + TAIL, 1.06, "50% 40%");
+      M.mola(tl, "#CENA-eye", T.eye, { de: 0.85, origem: "0% 50%" });
+      // cada cartão entra até 2 s antes de a cena sair (senão o último, falado no fim da frase, some sem dar
+      // tempo de ler) e sempre depois do anterior; o acender continua na palavra
+      let antes = 0;
+      ["c1", "c2", "c3"].forEach(function (c, i, l) {
+        const entra = Math.max(i ? antes + 0.15 : 0.05, Math.min(T[c] - 0.12, D - 2));
+        antes = entra;
+        M.mola(tl, "#CENA-" + c, entra, { de: 0.85, y: 40, st: 0 });
+        tl.to("#CENA-" + c, ACESO, T[c] + 0.1);
+        tl.to("#CENA-" + c + " .use-lab", { color: OURO, duration: 0.25, ease: "power2.out" }, T[c] + 0.1);
+        const prox = l[i + 1];
+        if (prox) {
+          tl.to("#CENA-" + c, APAGA, T[prox] + 0.1);
+          tl.to("#CENA-" + c + " .use-lab", { color: M.cor("--mute", "#ab9c8d"), duration: 0.25, ease: "power2.out" }, T[prox] + 0.1);
+        }
+      });
+      M.sai_cena(tl, "CENA", SAI, D);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

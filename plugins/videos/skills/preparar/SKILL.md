@@ -5,8 +5,8 @@ description: Preparar o computador para produzir os vídeos do plugin, conferir 
 
 # Preparar o computador
 
-Deixa o computador pronto para as skills do plugin (`antes-e-depois`, `gerar-imagem`, `video-de-texto` e as de
-conteúdo: `roteiro`, `espiao`, `maestro`, `assistir-video`, mais o `garimpo`; `espiao` e `assistir-video` pedem também a
+Deixa o computador pronto para as skills do plugin (`antes-e-depois`, `gerar-imagem`, `video-de-texto`, `video-falado`
+e as de conteúdo: `roteiro`, `espiao`, `maestro`, `assistir-video`, mais o `garimpo`; `espiao` e `assistir-video` pedem também a
 chave do Gemini da pessoa, e o `garimpo`, o token da Apify, que ele mesmo ensina a criar): confere o que existe,
 instala o que falta (sempre com aprovação da pessoa), escolhe a pasta de trabalho, vê as contas e roda um teste curto.
 

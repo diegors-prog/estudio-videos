@@ -1,0 +1,123 @@
+<template>
+  <!-- Modelo "janela" (skill video-falado): um print numa janela de app, com foco numa área e soco de câmera nela.
+       Para um print de verdade: salve a imagem em assets/telas/ e troque o conteúdo de #CENA-view por
+         <img class="jn-img" src="assets/telas/<arquivo>.png" alt="" />
+       (o print ocupa a largura da janela, 1000 px; a altura visível é a de #CENA-view). Depois ajuste FOCO (a área
+       que importa, em px dentro de #CENA-view) e as falas em T. Sem print, fica este terminal desenhado em HTML. -->
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+    }
+    #CENA-eye {
+      position: absolute;
+      left: 60px;
+      top: 130px;
+    }
+    #CENA-win {
+      top: 200px;
+    }
+    #CENA-view {
+      height: 820px;
+      padding: 36px 40px;
+    }
+    .CENA-ln {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      line-height: 50px;
+      white-space: pre;
+      color: var(--ink);
+    }
+    .CENA-ln.mute {
+      color: var(--mute);
+    }
+    .CENA-ln.gold {
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .CENA-ln.forte {
+      font-weight: 700;
+    }
+    #CENA-foco {
+      left: 20px;
+      top: 276px;
+      width: 960px;
+      height: 70px;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" class="fx" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-stage" class="stage">
+      <div id="CENA-tr" class="tr">
+        <div id="CENA-cam" class="cam">
+          <div id="CENA-pun" class="pun">
+            <div id="CENA-eye" class="eyebrow">escolha das tomadas</div>
+            <div id="CENA-win" class="jn">
+              <div class="jn-bar"><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-file">terminal</span></div>
+              <div id="CENA-view" class="jn-view">
+                <div class="CENA-ln mute">$ node tomadas.mjs escolher .</div>
+                <div class="CENA-ln"> </div>
+                <div class="CENA-ln forte">frase 2 · 3 tomadas</div>
+                <div class="CENA-ln">  1   0:12,4   cortada     62%</div>
+                <div class="CENA-ln">  2   0:21,0   recomeço   100%</div>
+                <div class="CENA-ln">  3   0:29,8   inteira    100%</div>
+                <div class="CENA-ln"> </div>
+                <div id="CENA-fim" class="CENA-ln gold">fica a 3: a última inteira</div>
+                <div id="CENA-foco" class="foco-box" data-layout-allow-overlap></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 5, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        win: 0.05, // a janela sobe no corte
+        eye: 0.15,
+        linhas: 0.3,
+        fim: at("fica", 1, 2.1), // "...e ele fica com a última tomada inteira": a conclusão aparece
+        foco: at("ultima", 1, 2.5), // ...e o foco desenha na linha da tomada 3
+      };
+      T.soco = T.foco + 0.1;
+      T.socoSai = T.soco + 1.6 < D - 0.1 ? T.soco + 1.6 : null; // null = a câmera fica perto até o corte
+      const SFX = [
+        ["pop", T.win + 0.05],
+        ["tick", T.foco + 0.05],
+        ["pop", T.fim + 0.05],
+      ];
+      // tempos:end
+      // ponto do soco em coordenadas da cena: y no centro da linha em foco (janela 200 + barra 64 + foco 276 + 35);
+      // x à esquerda do centro porque o texto é alinhado à esquerda: com 540, o soco (1,15) e a câmera (1,08)
+      // empurram o começo das linhas para fora do quadro. Print com o que importa à direita: suba o x.
+      const FOCO = { x: 420, y: 575 };
+      const M = window.MOV;
+      const tl = gsap.timeline({ paused: true });
+
+      M.entra_cena(tl, "CENA", ENTRA);
+      M.camera(tl, "#CENA-cam", 0, D + TAIL, 1.08, "50% 50%");
+      M.janela(tl, "#CENA-win", T.win, { y: 90 });
+      M.mola(tl, "#CENA-eye", T.eye, { de: 0.85, origem: "0% 50%" });
+      M.linhas(tl, "#CENA-view .CENA-ln:not(#CENA-fim)", T.linhas, { st: 0.07 });
+      M.foco(tl, "#CENA-foco", T.foco);
+      M.soco(tl, "#CENA-pun", FOCO, 1.15, T.soco, T.socoSai, { x: 540, y: 560 });
+      M.mola(tl, "#CENA-fim", T.fim, { de: 0.8, origem: "0% 50%" });
+      M.sai_cena(tl, "CENA", SAI, D);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

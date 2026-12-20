@@ -6,7 +6,7 @@ Feito para quem tem um pequeno negócio e quer produzir vídeo sem editor, sem a
 edição. Você pede em português (ou espanhol), e o Claude monta o vídeo no seu computador.
 
 Por baixo, ferramentas de código aberto: [HyperFrames](https://github.com/heygen-com/hyperframes) (vídeo feito em
-HTML), FFmpeg e Whisper (transcrição da fala, pela própria HyperFrames).
+HTML), FFmpeg e Parakeet ou Whisper (transcrição da fala, pela própria HyperFrames).
 
 ## O que dá para fazer
 
@@ -14,6 +14,7 @@ HTML), FFmpeg e Whisper (transcrição da fala, pela própria HyperFrames).
 |---|---|
 | "faz um vídeo de antes e depois com estas fotos" | Vídeo vertical de antes e depois a partir das fotos do cliente, com setas no que muda, e uma pasta de entrega (vídeo, comparativos e imagens). Serve para obra pronta (fotos reais do depois) e para proposta (o depois simulado com IA em cima da foto). Paisagismo e reforma já vêm prontos; outro ramo, o Claude cria com você. |
 | "transforma este texto num vídeo" | Um vídeo animado de até 60 s a partir de um post, artigo ou ideia. |
+| "edita minha gravação com as telas por cima" | Você falando para a câmera e, em cima, a prova do que você diz (print da ferramenta, linha do código, número, link), com legenda palavra por palavra e efeitos. Grave cada frase quantas vezes quiser: o Claude acha cada uma na gravação e fica com a última inteira. Antes de gravar, o vídeo inteiro já aparece na prévia. |
 | "escreve o roteiro de um anúncio de 60 segundos" | Roteiro falado pelo método kishotenketsu (abertura, desenvolvimento, virada e fecho), com folha de gravação. |
 | "o que está viralizando no meu nicho?" ou "disseca este vídeo" | Os vídeos curtos que mais cresceram no seu nicho no YouTube e a forma de um vídeo que deu certo (link do YouTube ou arquivo que você salvou do Instagram ou do TikTok), num molde para reaproveitar. |
 | "faz o próximo post do meu Instagram" | Do molde ao post: roteiro, produção, revisão, três aberturas para testar e o registro dos números. |
@@ -33,6 +34,9 @@ HTML), FFmpeg e Whisper (transcrição da fala, pela própria HyperFrames).
   - garimpo: conta na Apify, com crédito grátis todo mês; cada coleta mostra o custo antes e respeita o teto do mês
     que você combinar;
   - trilha: uma música baixada por você (a Pixabay Music permite uso comercial).
+- **Vídeo falado:** a gravação é do seu celular. A transcrição roda no seu computador, com o Parakeet: na primeira
+  vez ele é baixado (uns 670 MB). Português, espanhol e mais 23 línguas europeias; para outra língua entra o Whisper,
+  que no Windows e no Linux pede git, cmake e um compilador C.
 
 ## Instalar
 

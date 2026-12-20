@@ -1,0 +1,94 @@
+<template>
+  <!-- Modelo "codigo" (skill video-falado): janela de código com a linha que importa se digitando, marca-texto e soco
+       de câmera nela. Troque o arquivo e as linhas pelas do seu código (de verdade, com os números de linha reais;
+       trechos pulados viram uma linha "⋯"). 34 px de mono cabem ~32 caracteres: quebre à mão as linhas maiores
+       (continuação sem número), senão o fim da linha some na borda. -->
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+    }
+    #CENA-eye {
+      position: absolute;
+      left: 60px;
+      top: 230px;
+    }
+    #CENA-code {
+      top: 300px;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" class="fx" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-stage" class="stage">
+      <div id="CENA-tr" class="tr">
+        <div id="CENA-cam" class="cam">
+          <div id="CENA-pun" class="pun">
+            <div id="CENA-eye" class="eyebrow">uma palavra da legenda</div>
+            <div id="CENA-code" class="cw">
+              <div class="cw-bar"><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-file">captions/palavras.json</span></div>
+              <div class="cw-view">
+                <div id="CENA-body" class="cw-body">
+                  <div class="ln"><span class="no">41</span><span class="tx">{</span></div>
+                  <div class="ln"><span class="no">42</span><span class="tx">  <span class="st">"text"</span>: <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span class="st">"legenda"</span><span id="CENA-hl1" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>"legenda"</span></span>,</span></div>
+                  <div class="ln"><span class="no">43</span><span class="tx">  <span id="CENA-tw" class="tw" data-layout-allow-overflow><span class="tw-txt"><span class="st">"start"</span>: <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span>1.52</span><span id="CENA-hl2" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>1.52</span></span>,</span><span id="CENA-caret" class="tw-caret" aria-hidden="true"></span></span></span></div>
+                  <div class="ln"><span class="no">44</span><span class="tx">  <span class="st">"end"</span>: 2.07,</span></div>
+                  <div class="ln"><span class="no">45</span><span class="tx">  <span class="st">"frase"</span>: 2</span></div>
+                  <div class="ln"><span class="no">46</span><span class="tx">},</span></div>
+                  <div class="ln fold"><span class="no"></span><span class="tx">⋯</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 4.5, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        code: 0.05, // a janela sobe no corte (ou chega com a transição)
+        eye: 0.15,
+        hlTexto: at("legenda", 1, 0.6), // "A legenda...": a palavra no arquivo
+        digita: at("audio", 1, 1.4), // "...vem do áudio": a linha do tempo se digita (14 caracteres)
+        hlTempo: at("tempo", 1, 2.4), // "...com o tempo de cada palavra": o número
+      };
+      T.soco = T.digita - 0.05;
+      T.socoSai = T.hlTempo + 1.2 < D - 0.1 ? T.hlTempo + 1.2 : null;
+      const SFX = [
+        ["pop", T.code + 0.05],
+        ["tick", T.hlTexto + 0.05],
+        ["typing", T.digita],
+        ["tick", T.hlTempo + 0.05],
+      ];
+      // tempos:end
+      const M = window.MOV;
+      const tl = gsap.timeline({ paused: true });
+
+      M.entra_cena(tl, "CENA", ENTRA);
+      M.camera(tl, "#CENA-cam", 0, D + TAIL, 1.08, "50% 50%");
+      M.janela(tl, "#CENA-code", T.code, { y: 90 });
+      M.mola(tl, "#CENA-eye", T.eye, { de: 0.85, origem: "0% 50%" });
+      M.linhas(tl, "#CENA-body .ln", T.code + 0.15, { st: 0.07 });
+      M.marca(tl, "#CENA-hl1", T.hlTexto);
+      // soco na linha 43 (janela 300 + barra 68 + 22 + 2 x 48 + 24 = 510)
+      M.soco(tl, "#CENA-pun", { x: 420, y: 510 }, 1.12, T.soco, T.socoSai, { x: 540, y: 520 });
+      M.digita(tl, "#CENA-tw", "#CENA-caret", T.digita, 0.6, 14);
+      M.marca(tl, "#CENA-hl2", T.hlTempo, 0.4);
+      M.sai_cena(tl, "CENA", SAI, D);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

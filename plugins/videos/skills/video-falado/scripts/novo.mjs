@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+// Cria o projeto de um vídeo falado (rosto + telas por cima) com o modelo desta skill.
+//
+//   node novo.mjs "<nome curto>"           cria o projeto na pasta de projetos (a mesma da skill video-de-texto:
+//                                          pasta.mjs) com o init da HyperFrames e põe o modelo nele
+//   node novo.mjs --pasta "<projeto>"      põe o modelo num projeto HyperFrames recém-criado (só o index.html do init)
+//   [--forcar]                             troca o index.html mesmo que ele não seja o do init (perde o que houver nele)
+//
+// O modelo traz um roteiro de demonstração (7 frases) com uma cena de cada tipo, já no tempo: dá para abrir a prévia
+// na hora. Depois troque captions/frases.json e timing.json pelos do vídeo e rode o retime.mjs.
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { hf } from "../../antes-e-depois/scripts/hf.mjs";
+import { retime } from "./retime.mjs";
+
+const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const TEMPLATE = join(SKILL, "template");
+const PASTA_MJS = join(SKILL, "..", "video-de-texto", "scripts", "pasta.mjs");
+
+const LEIA_GRAVACAO = `Gravações do vídeo (os arquivos que saem do celular ou da câmera).
+Pode ser um arquivo só com todas as frases, ou vários. Repita a frase quantas vezes quiser: fica a última inteira.
+Depois: node "<skill>/scripts/tomadas.mjs" transcrever "<projeto>" gravacao/<arquivo>
+`;
+
+function criarComInit(nome) {
+  const r = spawnSync(process.execPath, [PASTA_MJS, "--projeto", nome], { encoding: "utf8" });
+  const saida = `${r.stdout || ""}${r.stderr || ""}`;
+  if (r.status !== 0) throw new Error(`pasta.mjs falhou:\n${saida.trim()}`);
+  const m = saida.match(/^projeto: (.+)$/m);
+  if (!m) throw new Error(`não entendi a saída do pasta.mjs:\n${saida.trim()}`);
+  const dir = m[1].trim();
+  if (/esse projeto já existe|a pasta já existe/.test(saida)) {
+    throw new Error(`${dir} já existe. Continue nele (node novo.mjs --pasta "${dir}" só se ele ainda for o do init) ou escolha outro nome.`);
+  }
+  if (/origem: padrão|\(padrão \(nada guardado/.test(saida)) {
+    console.log(saida.trim());
+    console.log("\nA pasta de projetos ainda não foi escolhida: pergunte à pessoa e guarde com");
+    console.log(`  node "${PASTA_MJS}" --definir "<pasta>"`);
+    console.log("e rode o novo.mjs de novo.");
+    return null;
+  }
+  console.log(saida.trim());
+  const codigo = hf(dirname(dir), ["init", basename(dir), "--skip-skills", "--resolution", "portrait", "--non-interactive"]);
+  if (codigo !== 0 || !existsSync(join(dir, "index.html"))) throw new Error(`o init da HyperFrames não criou ${join(dir, "index.html")} (código ${codigo}).`);
+  return dir;
+}
+
+function aplicarModelo(projeto, forcar) {
+  const idx = join(projeto, "index.html");
+  if (!existsSync(idx)) throw new Error(`não achei ${idx}. Crie o projeto antes (node novo.mjs "<nome>").`);
+  const atual = readFileSync(idx, "utf8");
+  if (atual.includes("<!-- cenas:inicio -->") && !forcar) throw new Error(`${projeto} já tem o modelo do vídeo falado. Rode o retime.mjs nele.`);
+  const doInit = /<h1 id="title"[^>]*>Title<\/h1>/.test(atual);
+  if (!doInit && !forcar) throw new Error(`${idx} não é o do init (tem conteúdo próprio). Use outra pasta ou --forcar (perde o index.html atual).`);
+  copyFileSync(join(TEMPLATE, "index.html"), idx);
+  mkdirSync(join(projeto, "assets"), { recursive: true });
+  for (const a of ["motion.js", "theme.css"]) copyFileSync(join(TEMPLATE, "assets", a), join(projeto, "assets", a));
+  for (const d of ["captions", "compositions", "gravacao", join("assets", "telas")]) mkdirSync(join(projeto, d), { recursive: true });
+  if (!existsSync(join(projeto, "timing.json"))) copyFileSync(join(TEMPLATE, "timing.json"), join(projeto, "timing.json"));
+  if (!existsSync(join(projeto, "captions", "frases.json"))) copyFileSync(join(TEMPLATE, "captions", "frases.json"), join(projeto, "captions", "frases.json"));
+  writeFileSync(join(projeto, "gravacao", "LEIA.txt"), LEIA_GRAVACAO.replace("<skill>", SKILL).replace("<projeto>", projeto));
+}
+
+try {
+  const a = process.argv.slice(2);
+  const forcar = a.includes("--forcar");
+  const resto = a.filter((x) => x !== "--forcar");
+  let projeto = null;
+  if (resto[0] === "--pasta" && resto[1]) projeto = resolve(resto[1]);
+  else if (resto.length && !resto[0].startsWith("--")) projeto = criarComInit(resto.join(" "));
+  else {
+    console.log('Uso: node novo.mjs "<nome curto>"  |  node novo.mjs --pasta "<projeto>" [--forcar]');
+    process.exitCode = 1;
+  }
+  if (projeto) {
+    aplicarModelo(projeto, forcar);
+    console.log(`\nmodelo do vídeo falado em ${projeto}`);
+    retime(projeto);
+    console.log("\nPróximos passos: troque captions/frases.json pelo roteiro e timing.json pelas cenas do vídeo, rode o retime.mjs,");
+    console.log("revise na prévia e mande a pessoa gravar (references/gravacao.md). As gravações vão em gravacao/.");
+  }
+} catch (e) {
+  console.error(`erro: ${e.message}`);
+  process.exitCode = 1;
+}

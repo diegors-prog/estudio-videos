@@ -1,0 +1,12 @@
+{
+  "_leia": "As frases do roteiro, na ordem em que vão ao ar: é o que a pessoa grava e o que a legenda mostra. O tomadas.mjs procura cada uma nas gravações. Uma frase pode ter \"destaque\" (palavras grandes): { \"area\": rosto | topo | tela, \"linhas\": [{ \"texto\", \"fala\", \"pilula\" }] }. Cada linha pula quando as palavras de \"fala\" são faladas (em ordem, dentro da frase), fica parada e sai num corte; \"pilula\" = linha num bloco da cor de destaque; \"texto\" aparece em maiúsculas. Enquanto a palavra grande está na tela, a legenda dessas palavras some. Depois de mudar, rode o retime.",
+  "frases": [
+    { "texto": "Este vídeo saiu de uma gravação e de um roteiro.", "destaque": { "area": "rosto", "linhas": [{ "texto": "uma gravação", "fala": "uma gravação" }, { "texto": "+ um roteiro", "fala": "de um roteiro.", "pilula": true }] } },
+    { "texto": "Você grava cada frase quantas vezes quiser, e ele fica com a última tomada inteira." },
+    { "texto": "A legenda vem do áudio, com o tempo de cada palavra." },
+    { "texto": "Na gravação de teste, cada frase foi dita até três vezes." },
+    { "texto": "Serve para mostrar uma ferramenta, explicar um código ou comparar caminhos." },
+    { "texto": "Sem abrir editor de vídeo.", "destaque": { "area": "rosto", "linhas": [{ "texto": "sem editor", "fala": "Sem abrir editor", "pilula": true }] } },
+    { "texto": "O modelo está na skill vídeo falado, no GitHub." }
+  ]
+}

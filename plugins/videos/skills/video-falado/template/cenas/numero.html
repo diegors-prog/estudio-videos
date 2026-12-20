@@ -1,0 +1,107 @@
+<template>
+  <!-- Modelo "numero" (skill video-falado): um número grande que conta até o valor (formato brasileiro: 1.121 / 0,60),
+       com o rótulo em cima e a explicação embaixo. O número final é o texto de #CENA-n: só número de verdade, com a
+       fonte dele no roteiro. -->
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+    }
+    #CENA-card {
+      left: 40px;
+      top: 250px;
+      width: 1000px;
+      height: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #CENA-lab {
+      font-size: 34px;
+    }
+    #CENA-n {
+      margin-top: 10px;
+      font-weight: 900;
+      font-size: 300px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--gold);
+    }
+    #CENA-sub {
+      margin-top: 26px;
+      font-weight: 700;
+      font-size: 46px;
+      line-height: 58px;
+      color: var(--ink);
+    }
+    #CENA-rule {
+      margin-top: 30px;
+      width: 420px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--line);
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" class="fx" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-stage" class="stage">
+      <div id="CENA-tr" class="tr">
+        <div id="CENA-cam" class="cam">
+          <div id="CENA-pun" class="pun">
+            <div id="CENA-card" class="card">
+              <div id="CENA-lab" class="eyebrow">tomadas por frase</div>
+              <div id="CENA-n" class="num">3</div>
+              <div id="CENA-rule"></div>
+              <div id="CENA-sub">no máximo, na gravação de teste</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 4, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = {
+        card: 0.05,
+        lab: 0.2,
+        sub: at("gravacao", 1, 0.5), // "Na gravação de teste...": o contexto embaixo
+        conta: at("tres", 1, 1.6) - 0.5, // a contagem termina quando "três" é falado
+      };
+      T.conta = Math.max(T.sub + 0.3, T.conta);
+      const SFX = [
+        ["pop", T.card + 0.05],
+        ["tick", T.conta + 0.5],
+        ["pop", T.sub + 0.05],
+      ];
+      // tempos:end
+      const M = window.MOV;
+      const tl = gsap.timeline({ paused: true });
+
+      M.entra_cena(tl, "CENA", ENTRA);
+      M.camera(tl, "#CENA-cam", 0, D + TAIL, 1.1, "50% 50%");
+      M.janela(tl, "#CENA-card", T.card, { y: 90 });
+      M.mola(tl, "#CENA-lab", T.lab, { de: 0.85 });
+      M.mola(tl, "#CENA-n", T.conta, { de: 0.6, ease: "back.out(1.5)" });
+      M.conta(tl, "#CENA-n", T.conta, 0.5);
+      tl.fromTo("#CENA-rule", { scaleX: 0, transformOrigin: "50% 50%" }, { scaleX: 1, duration: 0.5, ease: "power2.inOut" }, T.conta + 0.3);
+      M.mola(tl, "#CENA-sub", T.sub, { de: 0.85, y: 20 });
+      M.sai_cena(tl, "CENA", SAI, D);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

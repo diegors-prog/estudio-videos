@@ -1,0 +1,119 @@
+<template>
+  <!-- Modelo "link" (skill video-falado): cartão final com o endereço (revela da esquerda para a direita), o título e
+       os arquivos principais entrando em cascata. Use o endereço e os nomes de arquivo reais do repositório. -->
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+    }
+    #CENA-card {
+      left: 40px;
+      top: 300px;
+      width: 1000px;
+      box-sizing: border-box;
+      padding: 44px 48px;
+    }
+    #CENA-url {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 36px;
+      line-height: 48px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    #CENA-rule {
+      margin-top: 14px;
+      width: 860px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--dim);
+    }
+    #CENA-title {
+      margin-top: 44px;
+      font-weight: 900;
+      font-size: 64px;
+      line-height: 74px;
+      letter-spacing: -0.02em;
+    }
+    #CENA-files {
+      margin-top: 40px;
+    }
+    .CENA-f {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 58px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 34px;
+      color: var(--mute);
+    }
+    .CENA-ic {
+      width: 24px;
+      height: 30px;
+      box-sizing: border-box;
+      border: 3px solid var(--dim);
+      border-radius: 4px;
+    }
+    .CENA-ic.dir {
+      width: 32px;
+      height: 24px;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <svg id="CENA-fx" class="fx" aria-hidden="true">
+      <filter id="CENA-hb" x="-20%" y="0%" width="140%" height="100%" color-interpolation-filters="sRGB">
+        <feGaussianBlur id="CENA-hbg" stdDeviation="0 0" />
+      </filter>
+    </svg>
+    <div id="CENA-stage" class="stage">
+      <div id="CENA-tr" class="tr">
+        <div id="CENA-cam" class="cam">
+          <div id="CENA-pun" class="pun">
+            <div id="CENA-card" class="card">
+              <div id="CENA-url">github.com/diegors-prog/estudio-videos</div>
+              <div id="CENA-rule"></div>
+              <div id="CENA-title">Estúdio Vídeos</div>
+              <div id="CENA-files">
+                <div class="CENA-f"><span class="CENA-ic dir"></span>skills/video-falado/</div>
+                <div class="CENA-f"><span class="CENA-ic"></span>SKILL.md</div>
+                <div class="CENA-f"><span class="CENA-ic dir"></span>template/</div>
+                <div class="CENA-f"><span class="CENA-ic dir"></span>scripts/</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 3.5, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const T = { card: 0.05, url: 0.3, title: at("modelo", 1, 0.6), files: at("skill", 1, 1.0) + 0.1 };
+      const SFX = [
+        ["pop", T.card + 0.05],
+        ["pop", T.files + 0.05],
+      ];
+      // tempos:end
+      const M = window.MOV;
+      const tl = gsap.timeline({ paused: true });
+
+      M.entra_cena(tl, "CENA", ENTRA);
+      M.camera(tl, "#CENA-cam", 0, D + TAIL, 1.1, "50% 50%");
+      M.janela(tl, "#CENA-card", T.card, { y: 90 });
+      tl.fromTo("#CENA-url", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power2.inOut" }, T.url);
+      tl.fromTo("#CENA-rule", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.7, ease: "power2.inOut" }, T.url + 0.1);
+      M.mola(tl, "#CENA-title", T.title, { de: 0.75, origem: "0% 50%" });
+      M.mola(tl, ".CENA-f", T.files, { de: 0.85, x: -20, st: 0.12, origem: "0% 50%" });
+      M.sai_cena(tl, "CENA", SAI, D);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>
