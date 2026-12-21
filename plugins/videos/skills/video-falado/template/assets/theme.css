@@ -7,6 +7,10 @@
   aparecem pelo nome; com var() ela não acha). Outra fonte da lista: troque o nome aqui, no index.html e nas cenas.
   Nenhuma regra aqui estiliza #root (cada cena estiliza o seu #root).
 */
+/* serie:inicio
+   A cara da série: paleta, chão, luzes, grade do fundo, cores do código e da legenda. Para vários vídeos com a mesma
+   cara, este bloco (do serie:inicio ao serie:fim) é o que passa de um projeto para o outro:
+   node "<skill>/scripts/novo.mjs" "<nome>" --serie "<projeto da série>" já copia. Mudou aqui, rode o retime. */
 :root {
   --bg: #130e0a;
   --card: #1e1712;
@@ -25,11 +29,25 @@
   --luz-1: 214, 128, 52;
   --luz-2: 150, 70, 28;
   --luz-3: 243, 181, 63;
+  /* grade do fundo (planta de engenharia que desce devagar o vídeo inteiro): --grade 1 liga, 0 desliga; cor (r, g, b) */
+  --grade: 0;
+  --grade-cor: 243, 181, 63;
+  /* realce de sintaxe das janelas de código (M.realce): o dourado de fundo fica só para o marca-texto */
+  --sx-kw: #ec8f6e;
+  --sx-st: #b9cc8c;
+  --sx-num: #dba5c6;
+  --sx-const: #dba5c6;
+  --sx-cls: #f2c46d;
+  --sx-fn: #ead9ad;
+  --sx-kwarg: #93c9c2;
+  --sx-pu: #b5a492;
+  --sx-cm: #94867a;
   /* legenda e palavras grandes */
   --leg-fundo: rgba(19, 14, 10, 0.82);
   --leg-apagada: #a3968a;
   --veu: rgba(14, 10, 7, 0.74);
 }
+/* serie:fim */
 
 /*
   As cenas têm fundo transparente (o chão é um só, no index.html) e quatro camadas dentro de um palco:
@@ -203,22 +221,52 @@
 .kw {
   font-weight: 700;
 }
+/* realce de sintaxe (M.realce na cena; cores no bloco da série). Só cor: o peso igual mantém a largura do mono. */
+.sx-kw {
+  color: var(--sx-kw);
+}
+.sx-st {
+  color: var(--sx-st);
+}
+.sx-num {
+  color: var(--sx-num);
+}
+.sx-const {
+  color: var(--sx-const);
+}
+.sx-cls {
+  color: var(--sx-cls);
+}
+.sx-fn {
+  color: var(--sx-fn);
+}
+.sx-kwarg {
+  color: var(--sx-kwarg);
+}
+.sx-pu {
+  color: var(--sx-pu);
+}
+.sx-cm {
+  color: var(--sx-cm);
+  font-style: italic;
+}
 
 /* ---------- marca-texto (wipe por clip-path numa cópia por cima) ---------- */
 .hl {
   position: relative;
   display: inline-block;
 }
+/* folga de 2 px de cada lado: mais que isso, o dourado cobre a letra vizinha (um "]" ou "[" colado no trecho) */
 .hl-top {
   position: absolute;
-  left: -6px;
+  left: -2px;
   top: 0;
-  padding: 0 6px;
+  padding: 0 2px;
   white-space: pre;
   text-indent: 0;
   background: var(--gold);
   color: var(--gold-ink);
-  border-radius: 6px;
+  border-radius: 4px;
   clip-path: inset(0% 100% 0% 0%);
 }
 

@@ -109,13 +109,26 @@
       const T = {
         circula: at("final", 1, Math.min(1.2, D * 0.2)), // o círculo começa a se desenhar
       };
-      const ALVO = { x: 340, y: 569, rx: 190, ry: 62 }; // o que o círculo envolve (px da cena)
+      const ALVO = { x: 340, y: 569, rx: 190, ry: 62 }; // o que o círculo envolve (px da cena): centro e meia largura/altura
+      // FORMA: "circulo" envolve o alvo; "sublinhado" passa um traço embaixo dele (y + ry). Em código ou texto com as
+      // linhas juntas (menos de ~90 px de uma linha para a outra), o círculo cruza as linhas vizinhas: use "sublinhado"
+      // com ry = metade da altura da linha menos 6 (linha de 48 px: ry 18).
+      const FORMA = "circulo";
       const SETA = { de: [700, 940], ate: [520, 650] }; // a seta sai perto da nota e aponta para o círculo
       const SFX = [["sparkle", T.circula + 0.1], ["pop", T.circula + 0.75]];
       // tempos:end
       // três versões do mesmo traço, cada uma com o seu tremido (igual em todo render)
       const ruido = (v, i) => Math.sin(i * 12.9898 + v * 78.233) * 43758.5453 % 1;
+      const sublinhado = (v) => {
+        const p = [];
+        for (let i = 0; i <= 16; i++) {
+          const x = ALVO.x - ALVO.rx * 1.04 + (i / 16) * ALVO.rx * 2.1;
+          p.push([x, ALVO.y + ALVO.ry + ruido(v, i) * 5 - (i / 16) * 6]);
+        }
+        return "M" + p.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L");
+      };
       const circulo = (v) => {
+        if (FORMA === "sublinhado") return sublinhado(v);
         const p = [];
         for (let i = 0; i <= 40; i++) {
           const a = (-25 + i * 9.6) * (Math.PI / 180);
@@ -133,14 +146,15 @@
         return [`M${x0 + j(7)} ${y0} Q${cx} ${cy} ${x1} ${y1}`, `M${p1[0].toFixed(1)} ${p1[1].toFixed(1)} L${x1} ${y1} L${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`];
       };
       document.getElementById("CENA-svg").innerHTML = [0, 1, 2]
-        .map((v) => `<g id="CENA-g${v}"${v ? ' opacity="0"' : ""}><path class="CENA-c" pathLength="1" d="${circulo(v)}"/>${seta(v).map((d) => `<path class="CENA-s" pathLength="1" d="${d}"/>`).join("")}</g>`)
+        .map((v) => `<g id="CENA-g${v}"${v ? ' opacity="0"' : ""}><path class="CENA-c" pathLength="1000" d="${circulo(v)}"/>${seta(v).map((d) => `<path class="CENA-s" pathLength="1000" d="${d}"/>`).join("")}</g>`)
         .join("");
       const gsap = window.gsap;
       const tl = gsap.timeline({ paused: true });
       const pronto = T.circula + 0.9;
-      // a primeira versão se desenha (círculo, depois seta); as outras só entram no tremido
-      tl.fromTo("#CENA-g0 .CENA-c", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut" }, T.circula);
-      tl.fromTo("#CENA-g0 .CENA-s", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, ease: "power2.out", stagger: 0.18 }, T.circula + 0.45);
+      // a primeira versão se desenha (círculo, depois seta); as outras só entram no tremido. O traço usa
+      // pathLength="1000": com comprimento 1, o render arredonda o strokeDashoffset e o traço aparece de uma vez.
+      tl.fromTo("#CENA-g0 .CENA-c", { strokeDasharray: 1000, strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut" }, T.circula);
+      tl.fromTo("#CENA-g0 .CENA-s", { strokeDasharray: 1000, strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 0.3, ease: "power2.out", stagger: 0.18 }, T.circula + 0.45);
       tl.fromTo("#CENA-nota-tx", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)" }, T.circula + 0.75);
       // o tremido: a cada 0,1 s mostra uma versão
       for (let t = pronto, n = 0; t < D + TAIL; t += 0.1, n++) {

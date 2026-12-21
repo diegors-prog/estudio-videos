@@ -83,6 +83,11 @@ export function aplicarEfeitos(projeto, lista) {
     return true;
   }
   const r = spawnSync(process.execPath, [EFEITOS, projeto, arq], { stdio: "inherit" });
+  // 0: escritos; 2: escritos, mas a conferência achou problema num deles (veja acima); outro: não escritos
+  if (r.status === 2) {
+    console.log("aviso: os efeitos sonoros foram escritos, mas a conferência achou problema neles (veja acima).");
+    return true;
+  }
   if (r.status !== 0) {
     console.log("aviso: os efeitos sonoros NÃO foram escritos (veja o erro acima). O vídeo funciona sem eles; resolva e rode o retime de novo.");
     return false;

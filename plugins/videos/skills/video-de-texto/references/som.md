@@ -65,7 +65,9 @@ e rode:
 ```
 node "<skill>/scripts/efeitos.mjs" "<projeto>" "<projeto>/efeitos.json"
 ```
-O script copia os arquivos usados (e o `CREDITS.md`) para `assets/sfx/`, adianta cada clipe pelo atraso do golpe do
+O script copia os arquivos usados que ainda não estão em `assets/sfx/` (um arquivo que já está lá, como uma cópia com
+ganho, fica como está), cria o `CREDITS.md` na primeira vez e, nas outras, só acrescenta uma linha por arquivo novo
+(o que você escreveu nele fica). Ele adianta cada clipe pelo atraso do golpe do
 arquivo (`pop` 0,10 s, `key-press` 0,07 s, `notification` 0,08 s, pico do `whoosh` em 0,16 s), põe `data-duration`
 em todos, distribui as faixas (11, 12, 13...) sem sobreposição e escreve os `<audio>` entre os marcadores
 `<!-- efeitos:inicio -->` e `<!-- efeitos:fim -->` do `index.html` (crie os dois dentro da composição raiz, depois da
@@ -74,7 +76,9 @@ trilha). No fim ele confere tudo. Para conferir de novo depois de mexer à mão:
 node "<skill>/scripts/efeitos.mjs" "<projeto>" --conferir
 ```
 Ele reprova clipe sem `data-duration` (iria até o fim do vídeo), clipe que passa do fim, arquivo que não existe e dois
-clipes sobrepostos na mesma faixa.
+clipes sobrepostos na mesma faixa. Logo depois de escrever os efeitos, o problema num áudio que não é deles (a trilha
+que ainda não está na pasta, por exemplo) só vira aviso: os efeitos ficam escritos e a saída é 0; problema num dos
+efeitos sai com 2 (escritos, mas precisam de ajuste).
 
 ## Mix final: ganho fixo + limitador (vídeo copiado)
 

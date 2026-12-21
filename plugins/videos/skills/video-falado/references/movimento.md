@@ -21,7 +21,10 @@ estão em `assets/motion.js` do projeto (`window.MOV`).
 ## Dentro da cena
 
 - **Câmera:** empurrão lento e contínuo de 1,00 para 1,05-1,12 durante a cena, linear, sem volta (`M.camera`). Um
-  corte dentro da cena zera a câmera no mesmo quadro (`M.zera`).
+  corte dentro da cena zera a câmera no mesmo quadro (`M.zera`). Zona segura do empurrão: do y 100 até 50 px acima da
+  borda de baixo do palco (y 1130 no `split`, 1870 no `full`); o `M.camera` desce a origem o quanto for preciso para
+  o que está nela não sair do palco e, se nem assim couber, diminui a escala (no `split`, o máximo é ~1,14). O que
+  fica abaixo de 1130 pode ser cortado no fim do empurrão: deixe ali só respiro.
 - **Soco:** a câmera vai até a linha que importa e volta, 0,6 s `power2.inOut`, escala **até ~1,22** (`M.soco`); acima
   disso a borda da janela sai do quadro.
 - **Entradas:** cartões, chips e títulos com mola (`back.out(1.5-1.7)`, de 0,75-0,85 de escala, `M.mola`); janelas
@@ -29,6 +32,9 @@ estão em `assets/motion.js` do projeto (`window.MOV`).
 - **Ênfase:** marca-texto da esquerda para a direita em 0,35 s (`M.marca`), sublinhado que corre (`M.sublinha`),
   contorno de foco num print (`M.foco`), linha de código que se digita (`M.digita`), número que conta até o valor
   (`M.conta`, formato brasileiro).
+- **Código colorido:** `M.realce("#<id>-code")` antes de montar a timeline pinta o texto das linhas pela linguagem
+  (extensão do arquivo na barra: .py, .js, .ts, .json, .sh, .yaml; outra, `data-lang` na `.cw`). Escreva o texto puro
+  nas linhas; as cores ficam no bloco da série do theme.css (`--sx-*`).
 - **Fundo vivo:** as três manchas de luz do index.html derivam devagar o vídeo inteiro (paralaxe contra as janelas).
 
 ## Texto
@@ -59,7 +65,13 @@ estão em `assets/motion.js` do projeto (`window.MOV`).
   antes do corte: prenda a batida a uma palavra mais cedo, ou dê `"atraso"` (0,5 a 1 s) ao trecho seguinte, que
   começa depois e deixa esta cena mais tempo na tela.
 - `at("e", 3)` pegou o "É" do começo da frase: a busca ignora acento e maiúscula. Conte as vezes assim.
-- Em Inter 900 o espaço entre palavras é estreito e a legenda parecia uma palavra só: a pílula leva
-  `word-spacing: 0.12em`.
+- Em Inter 900 o espaço entre palavras é estreito e a legenda parecia uma palavra só ("1 AGENTE" virou "1AGENTE"
+  numa palavra grande): a pílula da legenda e as palavras grandes levam `word-spacing: 0.12em`.
+- Empurrão de 1,12 com a origem no meio levou para fora do palco o que estava abaixo de y ~1130 (o `check` não pega:
+  ele não olha o quadro empurrado). O `M.camera` agora protege a zona segura; numa cena sua com `tl.to(..., { scale })`
+  à mão, use o `M.camera` ou deixe a parte de baixo vazia.
+- Marca-texto com 6 px de folga de cada lado cobriu a letra vizinha (o `]` depois do trecho): a folga é 2 px.
+- Traço SVG com `pathLength="1"` e tracejado 1 aparecia inteiro de uma vez, na metade do tempo, em vez de se
+  desenhar (o render arredonda o `strokeDashoffset`). Use `pathLength="1000"` e tracejado de 1000.
 - Os avisos de área segura do TikTok e do Reels na faixa da legenda e nas bordas são esperados neste layout (feito
   para LinkedIn e Shorts). Para TikTok, afaste o conteúdo 60 px das bordas.

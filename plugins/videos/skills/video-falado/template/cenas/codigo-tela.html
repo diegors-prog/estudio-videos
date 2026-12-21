@@ -2,8 +2,10 @@
   <!-- Modelo "codigo-tela" (skill video-falado): o código em cima e, quando a fala chega no resultado, a tela que ele
        produz sobe por cima da parte de baixo, ligada por uma seta. Troque as linhas pelas do seu código (de verdade,
        com os números de linha reais; 34 px de mono cabem ~32 caracteres) e o conteúdo de #CENA-res pelo print do
-       resultado: <img class="jn-img" src="assets/telas/<arquivo>.png" alt="" /> (largura 860 px, altura 520 px
-       visível). Sem print, fica o resultado desenhado em HTML. -->
+       resultado: <img class="jn-img" src="assets/telas/<arquivo>.png" alt="" /> (largura 860 px, altura 340 px
+       visível). Sem print, fica o resultado desenhado em HTML. As cores do código saem sozinhas (M.realce, pela
+       extensão do arquivo na barra: .py, .js, .ts, .json, .sh, .yaml; outra, ponha data-lang na .cw): escreva o
+       texto puro nas linhas. -->
   <link rel="stylesheet" href="assets/theme.css" />
   <style>
     #root {
@@ -35,7 +37,8 @@
       top: 720px;
     }
     #CENA-res {
-      height: 400px;
+      /* a janela acaba em 720 + 64 + 340 + bordas = 1128: dentro da zona segura do palco de 1180 */
+      height: 340px;
       padding: 34px 38px;
     }
     .CENA-r1 {
@@ -74,9 +77,9 @@
               <div class="cw-bar"><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-dot"></span><span class="cw-file">saudacao.js</span></div>
               <div class="cw-view">
                 <div id="CENA-body" class="cw-body">
-                  <div class="ln"><span class="no">1</span><span class="tx"><span class="kw">const</span> nome = <span class="st">"Ana"</span>;</span></div>
-                  <div class="ln"><span class="no">2</span><span class="tx"><span class="kw">const</span> hora = <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span>9</span><span id="CENA-hl1" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>9</span></span>;</span></div>
-                  <div class="ln"><span class="no">3</span><span class="tx">mostra(<span class="st">`Bom dia, ${nome}`</span>);</span></div>
+                  <div class="ln"><span class="no">1</span><span class="tx">const nome = "Ana";</span></div>
+                  <div class="ln"><span class="no">2</span><span class="tx">const hora = <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span>9</span><span id="CENA-hl1" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>9</span></span>;</span></div>
+                  <div class="ln"><span class="no">3</span><span class="tx">mostra(`Bom dia, ${nome}`);</span></div>
                 </div>
               </div>
             </div>
@@ -116,6 +119,7 @@
       ];
       // tempos:end
       const M = window.MOV;
+      M.realce("#CENA-code");
       const tl = gsap.timeline({ paused: true });
 
       M.entra_cena(tl, "CENA", ENTRA);

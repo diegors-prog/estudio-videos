@@ -152,15 +152,22 @@ nível no primeiro segundo e desce a 0 nos últimos 2,5 s (o vídeo não termina
 
 ## Paleta
 
-`assets/theme.css`: `--bg`, `--card`, `--line`, `--ink`, `--mute`, `--gold` (o acento), `--chao-*` e `--luz-*` (o
-fundo), `--leg-*` e `--veu` (legenda). Mudou a paleta, rode o retime (a legenda lê as cores na hora).
+`assets/theme.css`, no bloco da série (entre `/* serie:inicio` e `/* serie:fim */`): `--bg`, `--card`, `--line`,
+`--ink`, `--mute`, `--gold` (o acento), `--chao-*` e `--luz-*` (o fundo), `--grade` e `--grade-cor` (a grade do
+fundo), `--sx-*` (as cores do código) e `--leg-*` e `--veu` (legenda). Mudou a paleta, rode o retime (a legenda lê as
+cores na hora).
 
 ## Visual de uma série
 
-Para vários vídeos com a mesma cara: o que vale para todas as cenas (cores, uma classe de cartão, a fonte de marcador)
-vai no `assets/theme.css`, que o index.html e as cenas já carregam; copie o arquivo de um projeto da série para o
-outro. Um fundo próprio (grade, textura, logo no canto) vai dentro de `#bg` no index.html: fica fora dos marcadores
-que o retime reescreve e sobrevive a ele. O retime nunca mexe no `theme.css` nem no `#bg`.
+Para vários vídeos com a mesma cara, o que é da série fica no bloco `serie` do `assets/theme.css` (paleta, chão,
+luzes, grade, cores do código e da legenda). Projeto novo da mesma série:
+`node "<skill>/scripts/novo.mjs" "<nome>" --serie "<projeto da série>"` copia o bloco; o resto do theme.css fica o da
+versão atual da skill. De um projeto feito antes da 0.6.1 (sem o bloco), ele copia as cores do `:root`.
+
+- Grade de fundo (planta de engenharia bem fraca, que desce devagar): `--grade: 1` no bloco; `--grade-cor` em r, g, b.
+  O `#bg-grid` já está no index.html (desligado com 0).
+- Outro fundo próprio (textura, logo no canto) vai dentro de `#bg` no index.html: fica fora dos marcadores que o
+  retime reescreve e sobrevive a ele. O retime nunca mexe no `theme.css` nem no `#bg`; o `--serie` não copia o `#bg`.
 
 ## Zonas seguras
 

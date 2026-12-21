@@ -22,7 +22,8 @@ directory" que aparece quando ela carrega) e `<projeto>` é a pasta do projeto. 
   `snapshot --review`, `preview`, `render ...`). Todo `npx hyperframes <comando>` que a skill `hyperframes` ou os
   arquivos `CLAUDE.md` e `AGENTS.md` do projeto mandam rodar passa pelo hf.mjs, nunca direto nem por `npm run`.
 - **Projeto:** `node "<skill>/scripts/novo.mjs" "<nome curto>"` cria o projeto (init da HyperFrames na pasta de
-  projetos) e põe o modelo desta skill. `--em "<pasta>"` cria em outra pasta; `--demo` traz o roteiro de demonstração.
+  projetos) e põe o modelo desta skill. `--em "<pasta>"` cria em outra pasta; `--demo` traz o roteiro de demonstração;
+  `--serie "<projeto>"` copia o visual de um vídeo anterior da mesma série (bloco serie do `assets/theme.css`).
 - **Efeitos visuais:** a skill irmã `efeitos-visuais` tem o catálogo dos 15 efeitos (quando usar, como pedir) e um
   exemplo vertical de cada; aqui eles entram pelo id no `"modelo"` do timing.json.
 - **Tempos:** `node "<skill>/scripts/retime.mjs" "<projeto>"` refaz tudo o que depende do tempo (cenas, rosto,

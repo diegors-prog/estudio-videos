@@ -136,7 +136,7 @@ id: rabisco-tremido
 - **Peça assim:** "circula o número com um rabisco tremido e põe uma seta"
 - **Como:** item `hw-boil` do registry (a família `hw-*` tem círculo, seta, sublinhado e letra de mão) ou o exemplo `exemplos/11-rabisco-tremido.html`: o traço se desenha e treme trocando entre três versões a cada 0,1 s.
 - **No vertical:** traço grosso (8 a 12 px); fino some no celular.
-- **Cuidado:** tremer a 30 quadros por segundo parece defeito; de 8 a 12 trocas por segundo parece desenho.
+- **Cuidado:** tremer a 30 quadros por segundo parece defeito; de 8 a 12 trocas por segundo parece desenho. Em código ou texto com as linhas juntas, o círculo cruza as linhas vizinhas: use `FORMA = "sublinhado"` no exemplo (traço embaixo da linha, com a seta).
 - **Licença:** registry da HyperFrames, Apache-2.0 (a `hw-boil` traz a fonte Caveat, SIL OFL); exemplo desta coleção, com a fonte Permanent Marker (Apache-2.0, já no plugin, na skill antes-e-depois).
 
 ## 12 · Texto adesivo

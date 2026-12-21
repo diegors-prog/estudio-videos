@@ -1,6 +1,6 @@
 {
   "name": "videos",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Vídeos verticais com HyperFrames e conteúdo para Instagram: antes e depois a partir das fotos do cliente, geração de imagem com a conta da própria pessoa, vídeo animado a partir de texto, vídeo falado com a gravação da pessoa e as telas por cima (escolha automática das tomadas), catálogo de 15 efeitos visuais com exemplo vertical e recorte de fundo verde, roteiro pelo método kishotenketsu, espião de vídeos virais com biblioteca de moldes, maestro do conteúdo orgânico, revisão com som pelo Gemini, garimpo de clientes no Instagram e preparo do computador.",
   "author": {
     "name": "diegors-prog"

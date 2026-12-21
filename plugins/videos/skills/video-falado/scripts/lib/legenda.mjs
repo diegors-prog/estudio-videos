@@ -23,10 +23,11 @@ export const AREA = {
 
 // largura das palavras grandes: Inter 900 em maiúsculas, em "em" por letra (medida aproximada com folga de 6 %).
 // O tamanho sai da linha mais larga para caber em LARGURA_KIN px, e o pulo (mola, até ~10 % maior) ainda cabe na tela.
+// O espaço conta 0,26 em da fonte mais os 0,12 em do word-spacing da .kin-box.
 const LARG = {
   A: 0.76, B: 0.72, C: 0.76, D: 0.77, E: 0.64, F: 0.62, G: 0.8, H: 0.79, I: 0.32, J: 0.6, K: 0.75, L: 0.6, M: 0.96,
   N: 0.79, O: 0.82, P: 0.7, Q: 0.82, R: 0.72, S: 0.7, T: 0.68, U: 0.78, V: 0.76, W: 1.08, X: 0.75, Y: 0.74, Z: 0.68,
-  " ": 0.26, ".": 0.3, ",": 0.3, ":": 0.3, ";": 0.3, "!": 0.34, "?": 0.62, "-": 0.44, "+": 0.64, "%": 0.9, "/": 0.42,
+  " ": 0.38, ".": 0.3, ",": 0.3, ":": 0.3, ";": 0.3, "!": 0.34, "?": 0.62, "-": 0.44, "+": 0.64, "%": 0.9, "/": 0.42,
   "&": 0.78, "$": 0.7, "'": 0.28, '"': 0.5, "(": 0.4, ")": 0.4,
 };
 export const LARGURA_KIN = 880;
@@ -233,6 +234,7 @@ export function escreverLegenda(projeto, { frases, lt, itens }) {
       font-weight: 900;
       line-height: 1.08;
       letter-spacing: -0.02em;
+      word-spacing: 0.12em; /* sem isto, "1 AGENTE" cola em Inter 900 (o 1 e o espaço são estreitos) */
       text-transform: uppercase;
       text-align: center;
       color: var(--ink);

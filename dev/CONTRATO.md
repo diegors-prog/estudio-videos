@@ -85,6 +85,12 @@ parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da p
   `volumes` (0 a 1 por tipo de efeito, por cima de `MAPA` em `lib/sons.mjs`). No trecho: `clipe`/`clipeInicio`
   (modelo clipe), `zoom` (vira `ZOOM` no bloco rosto do index.html, que anima `#face-zoom`), layout `sobre` (rosto
   como face, host com z-index 5). Trilha com `data-nivel` ganha `data-automation` (rampas de 1 e 2,5 s).
+- Visual da série: o bloco `/* serie:inicio ... /* serie:fim */` do `theme.css` (paleta, `--grade`, `--sx-*`, legenda).
+  `novo.mjs --serie "<projeto>"` copia o bloco (`lib/serie.mjs`; tema sem marcadores: só as variáveis do `:root`).
+  O `#bg-grid` do index.html segue `--grade` (0 desliga). O retime não mexe no `theme.css`.
+- `motion.js` não mede layout: `M.camera` protege a zona segura (y 100 até 50 px acima da base do palco, lida pela
+  classe `.stage.full`) só com conta (`M.origemSegura`); `M.realce` troca texto das linhas de código por `<span
+  class="sx-*">` uma vez, antes da timeline (`M.tokens` é puro e testado no Node).
 
 ## Efeitos visuais (efeitos-visuais)
 
@@ -397,7 +403,7 @@ Vídeo de texto: `skills/video-de-texto/scripts/`.
 | Script | Uso | Faz |
 |---|---|---|
 | `pasta.mjs` | sem argumentos / `--definir "<pasta>" [--mesmo-assim]` / `--projeto <nome>` | pasta de projetos (`video_de_texto.pasta`, senão `pastaTrabalho`, senão ~/estudio-videos), com as regras de `lib/config.mjs`; `--projeto` mostra o caminho e o comando de `init` pelo hf.mjs |
-| `efeitos.mjs` | `<pasta-video> <efeitos.json>` / `<pasta-video> --conferir` / `--lista` | efeitos da media-use em assets/sfx/ e os `<audio>` entre os marcadores do index.html; confere duração, fim e sobreposição |
+| `efeitos.mjs` | `<pasta-video> <efeitos.json>` / `<pasta-video> --conferir` / `--lista` | efeitos da media-use em assets/sfx/ (só os que faltam; o `CREDITS.md` existente só ganha linhas) e os `<audio>` entre os marcadores do index.html; confere duração, fim e sobreposição (depois de escrever: problema fora dos efeitos só avisa, saída 0; num deles, saída 2) |
 | `master.mjs` | `<entrada.mp4> <saida.mp4> [--alvo -15] [--silencio ini-fim ...]` | ganho fixo + limitador com o vídeo copiado; alvos de `lib/som.mjs` |
 
 ## Pacote visual de ramo (`<pacote>.mjs`)
@@ -431,9 +437,14 @@ nulo de cor no rótulo das cenas de noite da origem. Toda mudança no build, nos
 dos três exemplos igual byte a byte à de antes da mudança. Depois, `check` sem erros e snapshots iguais nos mesmos
 tempos.
 
+Exceção de propósito, na 0.6.1: as setas e o sublinhado passaram de `pathLength="1"` (tracejado 1) para
+`pathLength="1000"` (tracejado 1000), porque o render arredonda o `strokeDashoffset` e o traço aparecia inteiro de uma
+vez em vez de se desenhar. Trocando só esses dois valores de volta, a saída dos três exemplos é igual byte a byte à da
+0.6.0.
+
 ## Para lançar uma versão
 
 Suba o `version` de `plugins/videos/.claude-plugin/plugin.json`, gravando o arquivo sem BOM (com BOM, o
-`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo, do video-falado e dos efeitos-visuais,
+`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo, do video-falado, dos efeitos-visuais e dos ajustes da 0.6.1,
 com casa falsa e sem rede: precisam passar todos) e `claude plugin validate .` e
 `claude plugin validate plugins/videos` na raiz do repositório.

@@ -13,7 +13,7 @@
 // No index.html, dentro da composição raiz, deixe os dois marcadores (o script troca o que estiver entre eles):
 //   <!-- efeitos:inicio -->
 //   <!-- efeitos:fim -->
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { acharSkillTerceiro, ffprobeBin, garantirPasta, lerJson, rodar } from "../../antes-e-depois/scripts/lib/projeto.mjs";
 
@@ -98,6 +98,7 @@ function aplicar(pastaVideo, arqLista) {
   const origem = pastaSfx();
   const man = manifesto(origem);
   const destino = garantirPasta(join(pastaVideo, "assets", "sfx"));
+  const copiados = [];
 
   const clipes = lista.map((e, i) => {
     const nome = String(e.som || "").replace(/\.mp3$/i, "");
@@ -107,14 +108,17 @@ function aplicar(pastaVideo, arqLista) {
     if (!Number.isFinite(t) || t < 0) throw new Error(`efeito ${i + 1} (${nome}): 't' precisa ser o segundo da ação (número >= 0).`);
     const arquivo = item.file || `${nome}.mp3`;
     const dest = join(destino, arquivo);
-    if (!existsSync(dest)) copyFileSync(join(origem, arquivo), dest);
+    if (!existsSync(dest)) {
+      copyFileSync(join(origem, arquivo), dest);
+      copiados.push(arquivo);
+    }
     const dur = Number(item.duration) > 0 ? Number(item.duration) : duracaoArquivo(dest);
     const golpe = typeof e.golpe === "number" ? e.golpe : GOLPE[nome] || 0;
     const vol = typeof e.vol === "number" ? Math.max(0, Math.min(1, e.vol)) : 0.3;
     const inicio = r2(Math.max(0, t - golpe));
     return { nome, arquivo, inicio, dur: r2(dur), vol, nota: e.nota || "" };
   });
-  if (existsSync(join(origem, "CREDITS.md"))) copyFileSync(join(origem, "CREDITS.md"), join(destino, "CREDITS.md"));
+  const creditos = creditar(origem, destino, copiados);
 
   // faixas: a primeira (a partir da 11) em que o clipe não encosta no anterior
   const fimFaixa = new Map();
@@ -144,25 +148,56 @@ function aplicar(pastaVideo, arqLista) {
   const bloco = `${INI}\n${linhas.map((l) => recuo + l).join("\n")}\n${recuo}${FIM}`;
   writeFileSync(arq, html.slice(0, a) + bloco + html.slice(b + FIM.length));
   console.log(`${linhas.length} efeitos escritos em ${arq} (faixas ${FAIXA_INICIAL} a ${Math.max(...clipes.map((c) => c.faixa))}).`);
-  console.log(`Arquivos copiados para ${destino} com o CREDITS.md (Pixabay, sem crédito obrigatório).`);
+  console.log(
+    copiados.length
+      ? `${copiados.length} arquivo(s) copiado(s) para ${destino} (${copiados.join(", ")}); ${creditos}`
+      : `Nenhum arquivo copiado: os efeitos já estavam em ${destino} (ficaram como estão). ${creditos}`,
+  );
   for (const v of avisos) console.log(`aviso: ${v}`);
-  conferir(pastaVideo);
+  // a conferência olha todos os <audio>; o que não é destes efeitos (a trilha, por exemplo) vira aviso, não erro
+  const nossos = new Set(linhas.map((l, k) => `sfx-${String(k + 1).padStart(2, "0")}`));
+  conferir(pastaVideo, nossos);
 }
 
-function conferir(pastaVideo) {
+// CREDITS.md de assets/sfx/: no primeiro uso, o da media-use; depois, só ganha uma linha por arquivo copiado agora
+// que ele ainda não cita (o que a pessoa escreveu ali, como um ganho aplicado num som, fica).
+function creditar(origem, destino, copiados) {
+  const de = join(origem, "CREDITS.md");
+  const para = join(destino, "CREDITS.md");
+  if (!existsSync(para)) {
+    if (!existsSync(de)) return "sem CREDITS.md na media-use.";
+    copyFileSync(de, para);
+    return "CREDITS.md da media-use copiado (Pixabay, sem crédito obrigatório).";
+  }
+  const atual = readFileSync(para, "utf8");
+  const novos = copiados.filter((f) => !atual.includes(f));
+  if (!novos.length) return "CREDITS.md mantido como estava.";
+  const linhas = novos.map((f) => `- \`${f}\`: skill media-use da HyperFrames (Pixabay Content License, sem crédito obrigatório)`);
+  appendFileSync(para, (atual.endsWith("\n") ? "" : "\n") + linhas.join("\n") + "\n");
+  return `CREDITS.md mantido, com ${novos.length} linha(s) nova(s) no fim.`;
+}
+
+// nossos: ids dos <audio> que acabaram de ser escritos (no aplicar). Com ele, problema em outro áudio só avisa e a
+// saída é 0; problema num dos nossos sai com 2 (os efeitos foram escritos, mas precisam de ajuste).
+function conferir(pastaVideo, nossos = null) {
   const { html } = lerIndex(pastaVideo);
   const total = duracaoTotal(html);
   const tags = [...html.matchAll(/<audio\b[^>]*>/g)].map((m) => atributos(m[0]));
   const problemas = [];
   const porFaixa = new Map();
+  const quem = [];
+  const anota = (ids, msg) => {
+    problemas.push(msg);
+    quem.push(ids);
+  };
   for (const t of tags) {
     const id = t.id || t.src || "(audio sem id)";
     const ini = Number(t["data-start"] ?? 0);
     const dur = Number(t["data-duration"]);
-    if (!t["data-duration"]) problemas.push(`${id}: sem data-duration (o clipe iria até o fim do vídeo).`);
-    if (t.src && !/^(https?:|data:)/.test(t.src) && !existsSync(join(pastaVideo, t.src))) problemas.push(`${id}: arquivo ${t.src} não existe.`);
+    if (!t["data-duration"]) anota([id], `${id}: sem data-duration (o clipe iria até o fim do vídeo).`);
+    if (t.src && !/^(https?:|data:)/.test(t.src) && !existsSync(join(pastaVideo, t.src))) anota([id], `${id}: arquivo ${t.src} não existe.`);
     if (Number.isFinite(dur) && Number.isFinite(total) && ini + dur > total + 0.01) {
-      problemas.push(`${id}: termina em ${fmt(ini + dur)} s, depois do fim do vídeo (${total} s).`);
+      anota([id], `${id}: termina em ${fmt(ini + dur)} s, depois do fim do vídeo (${total} s).`);
     }
     const f = t["data-track-index"] ?? "?";
     if (!porFaixa.has(f)) porFaixa.set(f, []);
@@ -171,16 +206,19 @@ function conferir(pastaVideo) {
   for (const [f, l] of porFaixa) {
     l.sort((x, y) => x.ini - y.ini);
     for (let i = 1; i < l.length; i++) {
-      if (l[i].ini < l[i - 1].fim - 1e-6) problemas.push(`faixa ${f}: ${l[i - 1].id} e ${l[i].id} se sobrepõem em ${fmt(l[i].ini)} s.`);
+      if (l[i].ini < l[i - 1].fim - 1e-6) anota([l[i - 1].id, l[i].id], `faixa ${f}: ${l[i - 1].id} e ${l[i].id} se sobrepõem em ${fmt(l[i].ini)} s.`);
     }
   }
   console.log(`${tags.length} clipes de áudio conferidos (vídeo de ${Number.isFinite(total) ? total : "?"} s).`);
-  if (problemas.length) {
-    for (const p of problemas) console.log(`  - ${p}`);
-    process.exitCode = 2;
-  } else {
+  if (!problemas.length) {
     console.log("ok: nenhum clipe passa do fim e não há sobreposição na mesma faixa.");
+    return;
   }
+  const deles = nossos ? problemas.filter((p, i) => quem[i].some((id) => nossos.has(id))) : problemas;
+  const outros = problemas.filter((p) => !deles.includes(p));
+  for (const p of deles) console.log(`  - ${p}`);
+  for (const p of outros) console.log(`aviso (não é dos efeitos, que foram escritos): ${p}`);
+  if (deles.length) process.exitCode = 2;
 }
 
 try {

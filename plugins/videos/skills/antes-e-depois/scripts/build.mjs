@@ -234,13 +234,15 @@ function saidaDaSeta(etq, w, h, rot, alvo, pk) {
 // controle da curva: sai mais de lado e chega mais de frente no alvo
 const curva = (de, alvo) => [Math.round(de[0] + 0.65 * (alvo[0] - de[0])), Math.round(de[1] + 0.35 * (alvo[1] - de[1]))];
 
+// O traço se desenha com pathLength="1000" e o tracejado de 1000. Com o comprimento 1, o render arredonda o
+// strokeDashoffset para inteiro e o traço pulava de vazio para cheio na metade do tempo em vez de se desenhar.
 function seta(id, de, c, alvo) {
   const [x1, y1] = de, [cx, cy] = c, [x2, y2] = alvo;
   const ang = Math.atan2(y2 - cy, x2 - cx);
   const L = 34, a = (28 * Math.PI) / 180;
   const p = (s) => [x2 - L * Math.cos(ang + s * a), y2 - L * Math.sin(ang + s * a)].map((v) => v.toFixed(1)).join(" ");
-  return `<path id="${id}-l" pathLength="1" d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}"/>` +
-    `<path id="${id}-p" pathLength="1" d="M ${p(1)} L ${x2} ${y2} L ${p(-1)}"/>`;
+  return `<path id="${id}-l" pathLength="1000" d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}"/>` +
+    `<path id="${id}-p" pathLength="1000" d="M ${p(1)} L ${x2} ${y2} L ${p(-1)}"/>`;
 }
 
 // ---------------------------------------------------------------- projeto.json -> cenas
@@ -513,7 +515,7 @@ function estiloBase(pk) {
     .camada{position:absolute;inset:0}
     ${pk.cssEtiqueta}
     .riscos{position:absolute;inset:0;width:${W}px;height:${H}px;overflow:visible}
-    .riscos path{fill:none;stroke:${pk.laranja};stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+    .riscos path{fill:none;stroke:${pk.laranja};stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1000;stroke-dashoffset:1000}
     ${pk.cssFim}
   `);
 }
@@ -602,7 +604,7 @@ function htmlFinal(f, pk, leve) {
   if (f.sublinhado) js.push(`tl.to(S("sub"), { strokeDashoffset: 0, duration: 0.4, ease: "power2.out" }, ${f.sublinhado.t});`);
   js.push(`window.__timelines["${P}"] = tl;`);
   const etqs = f.etqs.map((x) => pk.etiqueta({ ...x, id: `${P}-${x.id}` })).join("\n      ");
-  const sub = f.sublinhado ? `<path id="${P}-sub" pathLength="1" d="${f.sublinhado.d}" style="stroke-width:11"/>` : "";
+  const sub = f.sublinhado ? `<path id="${P}-sub" pathLength="1000" d="${f.sublinhado.d}" style="stroke-width:11"/>` : "";
   return `<template>
   <style>${estiloBase(pk)}</style>
   <div id="root" data-composition-id="${P}" data-width="${W}" data-height="${H}">

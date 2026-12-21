@@ -2,7 +2,8 @@
   <!-- Modelo "codigo" (skill video-falado): janela de código com a linha que importa se digitando, marca-texto e soco
        de câmera nela. Troque o arquivo e as linhas pelas do seu código (de verdade, com os números de linha reais;
        trechos pulados viram uma linha "⋯"). 34 px de mono cabem ~32 caracteres: quebre à mão as linhas maiores
-       (continuação sem número), senão o fim da linha some na borda. -->
+       (continuação sem número), senão o fim da linha some na borda. As cores saem sozinhas (M.realce, pela extensão
+       do arquivo na barra: .py, .js, .ts, .json, .sh, .yaml; outra, ponha data-lang na .cw): escreva o texto puro. -->
   <link rel="stylesheet" href="assets/theme.css" />
   <style>
     #root {
@@ -37,10 +38,10 @@
               <div class="cw-view">
                 <div id="CENA-body" class="cw-body">
                   <div class="ln"><span class="no">41</span><span class="tx">{</span></div>
-                  <div class="ln"><span class="no">42</span><span class="tx">  <span class="st">"text"</span>: <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span class="st">"legenda"</span><span id="CENA-hl1" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>"legenda"</span></span>,</span></div>
-                  <div class="ln"><span class="no">43</span><span class="tx">  <span id="CENA-tw" class="tw" data-layout-allow-overflow><span class="tw-txt"><span class="st">"start"</span>: <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span>1.52</span><span id="CENA-hl2" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>1.52</span></span>,</span><span id="CENA-caret" class="tw-caret" aria-hidden="true"></span></span></span></div>
-                  <div class="ln"><span class="no">44</span><span class="tx">  <span class="st">"end"</span>: 2.07,</span></div>
-                  <div class="ln"><span class="no">45</span><span class="tx">  <span class="st">"frase"</span>: 2</span></div>
+                  <div class="ln"><span class="no">42</span><span class="tx">  "text": <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span>"legenda"</span><span id="CENA-hl1" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>"legenda"</span></span>,</span></div>
+                  <div class="ln"><span class="no">43</span><span class="tx">  <span id="CENA-tw" class="tw" data-layout-allow-overflow><span class="tw-txt">"start": <span class="hl" data-layout-allow-overlap data-layout-allow-occlusion><span>1.52</span><span id="CENA-hl2" class="hl-top" aria-hidden="true" data-layout-allow-occlusion>1.52</span></span>,</span><span id="CENA-caret" class="tw-caret" aria-hidden="true"></span></span></span></div>
+                  <div class="ln"><span class="no">44</span><span class="tx">  "end": 2.07,</span></div>
+                  <div class="ln"><span class="no">45</span><span class="tx">  "frase": 2</span></div>
                   <div class="ln"><span class="no">46</span><span class="tx">},</span></div>
                   <div class="ln fold"><span class="no"></span><span class="tx">⋯</span></div>
                 </div>
@@ -75,6 +76,7 @@
       ];
       // tempos:end
       const M = window.MOV;
+      M.realce("#CENA-code");
       const tl = gsap.timeline({ paused: true });
 
       M.entra_cena(tl, "CENA", ENTRA);
