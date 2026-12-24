@@ -18,6 +18,11 @@ skill (o "Base directory" que aparece quando ela carrega). Caminhos com espaço 
 - **Exemplos:** `exemplos/NN-<id>.html`, um por efeito (os efeitos 01, 08 e 12 são modelos de cena da skill
   `video-falado`, em `<skill>/../video-falado/template/cenas/`). Todos seguem o formato de cena do vídeo falado:
   prefixo `CENA`, bloco de tempos com `const D = ...` e `at("palavra")`, batidas em `T` e sons em `SFX`.
+- **Texto animado:** `references/texto-animado.md` traz 12 entradas de texto medidas em quadros (curva, quando usar,
+  cuidado), e `exemplos/texto-animado.html` mostra as 12 no quadro vertical. Não fazem parte dos 15 efeitos: servem a
+  qualquer cena que tenha texto.
+- **Passagens entre cenas:** `references/passagens.md` traz cinco jeitos de ligar uma cena à outra (íris, lateral,
+  fenda, ponto de contato, câmera contínua), as regras de curva e velocidade e como conferir a emenda com a prova.
 - **Tela verde:** `node "<skill>/scripts/tela-verde.mjs" "<gravação>" -o "<saída>.webm"` tira o fundo verde ou azul
   com o FFmpeg e grava VP9 com transparência (`.mov` dá ProRes 4444, para outro editor). `--previa [segundo]` grava
   antes um PNG do recorte sobre magenta e sobre branco, ao lado da saída, para conferir a borda. `--cor auto` (padrão)

@@ -5,8 +5,8 @@ Cada seção diz quais passos da SKILL.md rodam e o que muda neles. O que não e
 
 ## Post orgânico (vem do maestro)
 
-Passos 1 a 7, com 25 a 45 s (metas em `producao.md`), na pasta do post que o maestro criou
-(`<conteudo>/posts/<conta>/<data>-<slug>/`).
+Passos 1 a 7, com a duração que a ideia pedir (25 a 45 s é a referência de `producao.md`), na pasta do post que o
+maestro criou (`<conteudo>/posts/<conta>/<data>-<slug>/`).
 
 - **Passo 1.** No lugar de destino, botão e preço: a conta, a chamada orgânica (comentar uma palavra, seguir ou salvar)
   e, se for comentário, a palavra (curta, fácil de digitar, no idioma da conta) e quem responde o direct.
@@ -76,3 +76,14 @@ Passos 1 a 7, com 25 a 45 s (metas em `producao.md`), na pasta do post que o mae
   desenvolvimento e a virada; clique, o fecho; conversa iniciada, o destino). Reescreva esse tempo pelo caminho
   "Variação".
 - *Concluído quando* cada métrica fraca está ligada a um tempo e a variação desse tempo foi proposta.
+
+## Fala livre
+
+A pessoa grava falando solto e o roteiro sai das frases dela. Leia a seção "Da fala livre ao roteiro" de
+`escrita-para-o-ouvido.md`: os quatro passos de lá tomam o lugar dos passos 2 a 6 da SKILL.md.
+
+- Passo 1 só com o que a peça precisa (conta ou destino, idioma); o tema e o tom vêm da própria fala.
+- Sem meta de palavras nem de duração: o critério 5 não se aplica, e nenhuma frase sai para caber num tempo.
+- Passo 7: o `cara-de-ia.mjs`, a narração e a leitura em voz alta pela pessoa; a auditoria de política só se a peça
+  for virar anúncio (aí ela segue pelo caminho "Variação", com as metas de `producao.md`).
+- *Concluído quando* a pessoa leu a v1 em voz alta e disse que soa como ela.

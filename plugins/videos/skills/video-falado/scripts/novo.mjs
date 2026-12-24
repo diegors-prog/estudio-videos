@@ -9,6 +9,7 @@
 //                                              tempo: dá para abrir a prévia na hora e ver o que cada modelo faz)
 //   [--forcar]                                 troca o index.html mesmo que ele não seja o do init (perde o que houver)
 //   [--serie "<projeto da série>"]             copia o visual da série (bloco serie do assets/theme.css) de outro projeto
+//   [--perfil "<cliente>"]                     o mesmo, da versão atual do perfil guardado do cliente (perfil.mjs)
 //
 // Sem --demo, o projeto nasce limpo: uma frase de exemplo e o rosto na tela toda. Escreva captions/frases.json e
 // timing.json do vídeo e rode o retime.mjs, que cria as cenas pelos modelos.
@@ -20,6 +21,7 @@ import { hf } from "../../antes-e-depois/scripts/hf.mjs";
 import { slug } from "../../antes-e-depois/scripts/lib/cli.mjs";
 import { retime } from "./retime.mjs";
 import { aplicarSerie, temaDe } from "./lib/serie.mjs";
+import { arquivoDoPerfil } from "./perfil.mjs";
 
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATE = join(SKILL, "template");
@@ -95,7 +97,13 @@ try {
   const serie = iSerie >= 0 ? resto[iSerie + 1] : null;
   if (iSerie >= 0 && !serie) throw new Error('--serie precisa do projeto: node novo.mjs "<nome>" --serie "<projeto da série>"');
   if (iSerie >= 0) resto.splice(iSerie, 2);
-  const temaSerie = serie ? temaDe(resolve(serie)) : null;
+  const iPerfil = resto.indexOf("--perfil");
+  const perfil = iPerfil >= 0 ? resto[iPerfil + 1] : null;
+  if (iPerfil >= 0 && !perfil) throw new Error('--perfil precisa do cliente: node novo.mjs "<nome>" --perfil "<cliente>"');
+  if (iPerfil >= 0) resto.splice(iPerfil, 2);
+  if (serie && perfil) throw new Error("use --serie ou --perfil, não os dois.");
+  const versaoPerfil = perfil ? arquivoDoPerfil(perfil) : null;
+  const temaSerie = serie ? temaDe(resolve(serie)) : versaoPerfil ? versaoPerfil.arq : null;
   const iEm = resto.indexOf("--em");
   const em = iEm >= 0 ? resto[iEm + 1] : null;
   if (iEm >= 0) resto.splice(iEm, 2);
@@ -104,7 +112,7 @@ try {
   if (resto[0] === "--pasta" && resto[1]) projeto = resolve(resto[1]);
   else if (resto.length && !resto[0].startsWith("--")) projeto = em ? criarEm(em, resto.join(" ")) : criarComInit(resto.join(" "));
   else {
-    console.log('Uso: node novo.mjs "<nome curto>" [--em "<pasta>"] [--demo] [--serie "<projeto>"]  |  node novo.mjs --pasta "<projeto>" [--demo] [--forcar] [--serie "<projeto>"]');
+    console.log('Uso: node novo.mjs "<nome curto>" [--em "<pasta>"] [--demo] [--serie "<projeto>" | --perfil "<cliente>"]  |  node novo.mjs --pasta "<projeto>" [--demo] [--forcar] [--serie "<projeto>" | --perfil "<cliente>"]');
     process.exitCode = 1;
   }
   if (projeto) {
@@ -114,7 +122,9 @@ try {
       const r = aplicarSerie(readFileSync(arq, "utf8"), readFileSync(temaSerie, "utf8"));
       writeFileSync(arq, r.css);
       console.log(
-        r.modo === "bloco"
+        versaoPerfil
+          ? `perfil ${perfil} v${versaoPerfil.n} aplicado (bloco serie do theme.css)`
+          : r.modo === "bloco"
           ? `visual da série copiado de ${temaSerie} (bloco serie do theme.css)`
           : `visual da série: ${temaSerie} é de antes da 0.6.1 (sem o bloco serie); copiei as cores do :root dele. Fundo feito à mão no index.html de lá (grade, logo) não vem: ligue a grade com --grade: 1 no theme.css.`,
       );

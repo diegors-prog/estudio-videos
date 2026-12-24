@@ -11,9 +11,13 @@ estão em `assets/motion.js` do projeto (`window.MOV`).
 - **Transições animadas: no máximo 3 ou 4 no vídeo**, entre duas cenas do mesmo layout:
   - `push`: a cena sai para cima e a próxima sobe junto, 0,45 s, `expo.inOut`;
   - `whip`: sai para a esquerda e a próxima entra pela direita, 0,4 s, `expo.inOut`, com desfoque só na horizontal
-    (`feGaussianBlur` "40 0") que chega ao máximo **no meio** do movimento, onde a velocidade é maior.
+    (`feGaussianBlur` "40 0") que chega ao máximo **no meio** do movimento, onde a velocidade é maior;
+  - `iris`: a próxima abre num círculo a partir de um ponto, 0,5 s, `power2.inOut`. O ponto (`"ponto": "30% 60%"` no
+    trecho, x e y dentro da cena; sem ele, 50% 45%) é o último lugar que o olho viu na cena que sai;
+  - `fenda`: a próxima abre de uma faixa no meio até a tela toda, 0,4 s, `power3.inOut`; serve para mudar de assunto.
   O retime acerta tudo pelo `"transicao"` do timing.json: a cena anterior ganha o tempo da saída (TAIL) e as duas
-  fazem o mesmo movimento na mesma curva (`M.sai_cena`, `M.entra_cena`).
+  fazem o mesmo movimento na mesma curva (`M.sai_cena`, `M.entra_cena`). Passagem feita à mão (ponto de contato,
+  câmera contínua) e a conferência da emenda: `references/passagens.md` da skill `efeitos-visuais`.
 - **Troca do rosto animada** (`rostoAnimado`): o rosto encolhe da tela cheia para a caixa de baixo (clip-path, 0,45 s,
   `expo.inOut`). Use nas viradas: a primeira tela depois da abertura e a volta ao rosto no fim. As outras trocas de
   layout são corte seco.
@@ -44,6 +48,9 @@ estão em `assets/motion.js` do projeto (`window.MOV`).
 - **Palavras grandes:** cada linha pula quando é falada e fica pelo menos 1,1 s; a legenda some enquanto isso.
 - **Leitura:** um texto da tela precisa de ~0,5 s + 0,3 s por palavra parado. O `check` avisa (`line_unread`) quando
   não dá; prenda a entrada a uma palavra mais cedo da frase.
+- **Entradas de texto:** as 12 medidas em quadros (carimbo, mola, sobe da fenda, digitação, contador, risco, troca de
+  palavra...) estão na skill `efeitos-visuais`, em `references/texto-animado.md`, com o mostruário em
+  `exemplos/texto-animado.html`.
 
 ## O que já deu errado
 

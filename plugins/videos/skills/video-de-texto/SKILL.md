@@ -29,7 +29,8 @@ pasta do projeto HyperFrames do vídeo. Caminhos com espaço sempre entre aspas.
 - **Efeitos e mix:** `scripts/efeitos.mjs` e `scripts/master.mjs` (`references/som.md`).
 - **Trilha:** `node "<skill>/../antes-e-depois/scripts/trilha.mjs"` (`references/som.md`).
 - **Imagem:** a skill irmã `gerar-imagem` (siga a SKILL.md dela).
-- **Conferência do MP4:** `node "<skill>/../antes-e-depois/scripts/medir.mjs" "<arquivo.mp4>"`.
+- **Conferência do MP4:** `node "<skill>/../antes-e-depois/scripts/medir.mjs" "<arquivo.mp4>"`; prova do trecho difícil
+  e régua de movimento: `prova.mjs` e `movimento.mjs`, na mesma pasta (passo 7).
 
 Precisa de Node.js 22.19 ou mais novo, FFmpeg (PATH, ou `HYPERFRAMES_FFMPEG_PATH`/`HYPERFRAMES_FFPROBE_PATH`) e das
 skills `hyperframes` e `media-use` instaladas. Se algo faltar, a skill `preparar` confere e explica como instalar.
@@ -85,6 +86,13 @@ skills `hyperframes` e `media-use` instaladas. Se algo faltar, a skill `preparar
    *Concluído quando* não resta P0 e cada P1 está aplicado ou justificado no `REVIEW.md`.
 
 7. **Render e entrega.**
+   - **Prova do trecho difícil**, antes de qualquer render inteiro:
+     `node "<skill>/../antes-e-depois/scripts/prova.mjs" "<projeto>"` acha os 4 s onde mais coisa acontece (troca de
+     cena, transição, troca do rosto, emenda, efeito, cena pesada), renderiza só eles e monta a folha das emendas
+     (quadros 1, 2, 6 e 12 de cada lado de cada troca). `--plano` só mostra a janela; `--em <segundo>` escolhe outra;
+     `--emenda <segundo>` prova uma troca escolhida (começa 1 s antes dela).
+     Olhe a folha: o -1 e o +1 de cada linha não podem ter quadro vazio, elemento pela metade ou texto que pula. Achou
+     problema: corrija e prove de novo.
    - **Render em PC fraco é lento** (um filme de 60 s pode levar muitos minutos e esquentar a máquina). Primeiro um
      rascunho para conferir: `render --quality draft -o renders/<slug>_vN-rascunho.mp4`. Se a máquina travar ou faltar
      memória, acrescente `--workers 1`. Abra a prévia (`preview`) e diga que a pessoa pode ajustar por lá.
@@ -98,6 +106,9 @@ skills `hyperframes` e `media-use` instaladas. Se algo faltar, a skill `preparar
      aprova.
    - Confira o MP4 final com `medir.mjs` (quadros pretos, loudness, folha de quadros) e olhe os quadros dele, não só os
      snapshots.
+   - Régua de movimento: `node "<skill>/../antes-e-depois/scripts/movimento.mjs" "<arquivo.mp4>"` (quadros que mudam
+     por segundo, tempo parado, maior parada, trancos e cortes por minuto, ao lado da faixa dos vídeos aprovados).
+     Fora da faixa não reprova: é o trecho para olhar de novo.
    - Copie o final para `<projeto>/entrega/<slug>.mp4` e abra essa pasta para a pessoa (Windows: `explorer`, Mac:
      `open`). Se ela pedir outro lugar, copie para lá.
    - Mensagem final: caminho, números medidos, o que mudou, a origem e a licença da trilha num bloco de código

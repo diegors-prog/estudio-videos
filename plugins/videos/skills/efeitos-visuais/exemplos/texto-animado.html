@@ -1,0 +1,195 @@
+<template>
+  <!-- Texto animado: as 12 entradas de texto do references/texto-animado.md, uma a cada 2 s, para ver cada uma no
+       quadro vertical (1080x1920, ação entre y 200 e 1180). Os números (quadros a 30 fps, curva) são os do catálogo.
+       Para usar uma numa cena sua, copie o bloco dela da timeline e troque o seletor e o tempo pela batida (at()).
+       Fica fora dos modelos do vídeo falado (não tem número): é um mostruário, não uma cena para entrar inteira. -->
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: #f4ede4;
+      background: radial-gradient(760px 640px at 50% 690px, #26303d 0%, #0d1117 75%);
+    }
+    .CENA-slot {
+      position: absolute;
+      left: 0;
+      top: 200px;
+      width: 1080px;
+      height: 980px;
+      opacity: 0;
+    }
+    .CENA-nome {
+      position: absolute;
+      left: 80px;
+      top: 60px;
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #8da2b8;
+    }
+    .CENA-txt {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      top: 380px;
+      font-size: 108px;
+      font-weight: 900;
+      line-height: 1.05;
+      text-align: center;
+    }
+    .CENA-mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .CENA-mask > span {
+      display: inline-block;
+    }
+    .CENA-w {
+      display: inline-block;
+      margin: 0 0.12em;
+    }
+    .CENA-hl {
+      position: relative;
+      z-index: 0; /* a faixa (z-index -1) fica atrás da letra, mas dentro da palavra, não atrás do fundo */
+      display: inline-block;
+      padding: 0 2px;
+    }
+    .CENA-hl i {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 18%;
+      bottom: 10%;
+      background: #f5b83d;
+      transform-origin: 0 50%;
+      z-index: -1;
+    }
+    .CENA-hl b {
+      position: relative;
+      color: #0d1117;
+    }
+    .CENA-risco {
+      position: absolute;
+      left: -2%;
+      width: 104%;
+      top: 52%;
+      height: 12px;
+      border-radius: 6px;
+      background: #ef5b5b;
+      transform-origin: 0 50%;
+    }
+    .CENA-roda {
+      display: inline-block;
+      position: relative;
+      height: 1.1em;
+      width: 6.2em;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .CENA-roda span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      color: #f5b83d;
+    }
+    .CENA-tipo {
+      right: auto; /* a caixa do tamanho do texto: o recorte de --p anda letra a letra */
+      font-family: "JetBrains Mono", monospace;
+      font-size: 78px;
+      font-weight: 700;
+      text-align: left;
+      clip-path: inset(0 calc((1 - var(--p, 0)) * 100%) 0 0);
+    }
+    .CENA-cursor {
+      position: absolute;
+      left: 80px;
+      top: 470px;
+      width: 40px;
+      height: 10px;
+      background: #f5b83d;
+    }
+  </style>
+  <div id="root" data-composition-id="CENA" data-width="1080" data-height="1920">
+    <div class="CENA-slot" id="CENA-s1"><div class="CENA-nome">01 · CARIMBO · 5 quadros</div><div class="CENA-txt" id="CENA-t1">APROVADO</div></div>
+    <div class="CENA-slot" id="CENA-s2"><div class="CENA-nome">02 · MOLA · 12 quadros</div><div class="CENA-txt" id="CENA-t2">3 agentes</div></div>
+    <div class="CENA-slot" id="CENA-s3"><div class="CENA-nome">03 · SOBE DA FENDA · 10 + 3 por palavra</div><div class="CENA-txt" id="CENA-t3"><span class="CENA-mask"><span>um</span></span> <span class="CENA-mask"><span>agente</span></span> <span class="CENA-mask"><span>só</span></span></div></div>
+    <div class="CENA-slot" id="CENA-s4"><div class="CENA-nome">04 · PALAVRA NA FALA · 6 por palavra</div><div class="CENA-txt" id="CENA-t4"><span class="CENA-w">ele</span><span class="CENA-w">marca</span><span class="CENA-w">e</span><span class="CENA-w">avisa</span></div></div>
+    <div class="CENA-slot" id="CENA-s5"><div class="CENA-nome">05 · DIGITAÇÃO · 1,5 quadro por letra</div><div class="CENA-txt CENA-tipo" id="CENA-t5">agent.run()</div><div class="CENA-cursor" id="CENA-c5"></div></div>
+    <div class="CENA-slot" id="CENA-s6"><div class="CENA-nome">06 · CONTADOR · 24 quadros</div><div class="CENA-txt" id="CENA-t6">1.121</div></div>
+    <div class="CENA-slot" id="CENA-s7"><div class="CENA-nome">07 · MARCA-TEXTO · 10 quadros</div><div class="CENA-txt">o erro está <span class="CENA-hl" id="CENA-t7"><i></i><b>na passagem</b></span></div></div>
+    <div class="CENA-slot" id="CENA-s8"><div class="CENA-nome">08 · RISCO · 8 quadros, depois apaga</div><div class="CENA-txt"><span class="CENA-hl" id="CENA-t8"><b style="color: #f4ede4">culpar o modelo</b><span class="CENA-risco"></span></span></div></div>
+    <div class="CENA-slot" id="CENA-s9"><div class="CENA-nome">09 · TROCA DE PALAVRA · 8 quadros</div><div class="CENA-txt">olhe a <span class="CENA-roda" id="CENA-t9"><span>ferramenta</span><span>camada</span></span></div></div>
+    <div class="CENA-slot" id="CENA-s10"><div class="CENA-nome">10 · EMBARALHA E ASSENTA · 14 quadros</div><div class="CENA-txt" id="CENA-t10">CONTEXTO</div></div>
+    <div class="CENA-slot" id="CENA-s11"><div class="CENA-nome">11 · ESPAÇO QUE FECHA · 18 quadros</div><div class="CENA-txt" id="CENA-t11">FOCO</div></div>
+    <div class="CENA-slot" id="CENA-s12"><div class="CENA-nome">12 · DESFOQUE QUE FOCA · 10 quadros</div><div class="CENA-txt" id="CENA-t12">o detalhe</div></div>
+  </div>
+  <script>
+    (function () {
+      // tempos:start
+      // (o retime.mjs reescreve a linha "const D ..." a partir de timing.json e das falas: não edite essa linha)
+      const D = 24, TAIL = 0, ENTRA = "corte", SAI = "corte", W = {};
+      // at("palavra", vez, reserva): segundo (desde o começo da cena) em que a palavra é falada; sem ela, a reserva
+      const at = (p, n, f) => { const k = String(p).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, ""); const v = (W[k] || [])[(n || 1) - 1]; return v == null ? f : v; };
+      const SLOT = D / 12; // cada entrada ganha a sua vez
+      const T = {};
+      for (let i = 1; i <= 12; i++) T[i] = (i - 1) * SLOT + 0.3;
+      const SFX = [["pop", T[1]], ["pop", T[2]], ["tick", T[7]], ["whoosh", T[9] + 0.6]];
+      // tempos:end
+      const gsap = window.gsap;
+      const tl = gsap.timeline({ paused: true });
+      const Q = 1 / 30; // um quadro
+      // cada demonstração fica na tela só na vez dela
+      for (let i = 1; i <= 12; i++) {
+        tl.set(`#CENA-s${i}`, { opacity: 1 }, (i - 1) * SLOT);
+        if (i < 12) tl.set(`#CENA-s${i}`, { opacity: 0 }, i * SLOT);
+      }
+      // 01 carimbo: 1,25 -> 1 em 5 quadros, power4.out
+      tl.fromTo("#CENA-t1", { scale: 1.25, opacity: 0 }, { scale: 1, opacity: 1, duration: 5 * Q, ease: "power4.out" }, T[1]);
+      // 02 mola: 0,8 -> 1 em 12 quadros, back.out(1.6)
+      tl.fromTo("#CENA-t2", { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 12 * Q, ease: "back.out(1.6)" }, T[2]);
+      // 03 sobe da fenda: cada palavra sobe 100% dentro da máscara, 10 quadros, 3 quadros entre uma e outra
+      tl.fromTo("#CENA-t3 .CENA-mask > span", { yPercent: 105 }, { yPercent: 0, duration: 10 * Q, ease: "power3.out", stagger: 3 * Q }, T[3]);
+      // 04 palavra na fala: cada palavra entra (opacidade e 24 px) em 6 quadros, na hora em que é falada
+      ["ele", "marca", "e", "avisa"].forEach((w, k) => tl.fromTo(`#CENA-t4 .CENA-w:nth-child(${k + 1})`, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 6 * Q, ease: "power2.out" }, at(w, 1, T[4] + k * 0.32)));
+      // 05 digitação: 11 letras em degraus de 1,5 quadro; o cursor anda junto (0,6em por letra na fonte mono) e
+      // depois pisca e some
+      tl.fromTo("#CENA-t5", { "--p": 0 }, { "--p": 1, duration: 11 * 1.5 * Q, ease: "steps(11)" }, T[5]);
+      tl.fromTo("#CENA-c5", { x: 0 }, { x: 11 * 0.6 * 78, duration: 11 * 1.5 * Q, ease: "steps(11)" }, T[5]);
+      tl.to("#CENA-c5", { opacity: 0.15, duration: 0.18, ease: "none", repeat: 3, yoyo: true }, T[5] + 11 * 1.5 * Q);
+      // 06 contador: de 0 a 1.121 em 24 quadros, power2.out, um valor por quadro (ponto de milhar à mão: o
+      // toLocaleString depende do idioma do navegador que renderiza)
+      const e2 = gsap.parseEase("power2.out");
+      const milhar = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      for (let k = 0; k <= 24; k++) tl.set("#CENA-t6", { textContent: milhar(Math.round(1121 * e2(k / 24))) }, k ? T[6] + k * Q : 0);
+      // 07 marca-texto: a faixa cresce da esquerda em 10 quadros, power2.out
+      tl.fromTo("#CENA-t7 i", { scaleX: 0 }, { scaleX: 1, duration: 10 * Q, ease: "power2.out" }, T[7]);
+      // a letra escurece junto com a faixa: clara no fundo escuro antes, escura na faixa depois
+      tl.fromTo("#CENA-t7 b", { color: "#f4ede4" }, { color: "#0d1117", duration: 10 * Q, ease: "power2.out" }, T[7]);
+      // 08 risco: a linha atravessa em 8 quadros; 6 quadros depois o texto apaga a 40%
+      tl.fromTo("#CENA-t8 .CENA-risco", { scaleX: 0 }, { scaleX: 1, duration: 8 * Q, ease: "power2.inOut" }, T[8]);
+      tl.to("#CENA-t8 b", { opacity: 0.4, duration: 6 * Q, ease: "none" }, T[8] + 14 * Q);
+      // 09 troca de palavra: a velha sobe e sai, a nova sobe e entra, juntas, 8 quadros, power3.inOut
+      tl.set("#CENA-t9 span:nth-child(2)", { yPercent: 100 }, 0);
+      tl.to("#CENA-t9 span:nth-child(1)", { yPercent: -100, duration: 8 * Q, ease: "power3.inOut" }, T[9] + 0.6);
+      tl.to("#CENA-t9 span:nth-child(2)", { yPercent: 0, duration: 8 * Q, ease: "power3.inOut" }, T[9] + 0.6);
+      // 10 embaralha e assenta: 14 quadros de letras trocadas (sequência fixa, o render sai sempre igual); da
+      // esquerda para a direita, cada letra assenta na certa
+      const alvo = "CONTEXTO";
+      const sopa = "AXKRMZQVBTLEUWHY";
+      for (let k = 0; k <= 14; k++) {
+        const certas = Math.floor((alvo.length * k) / 14);
+        const txt = alvo.split("").map((c, j) => (j < certas ? c : sopa[(j * 7 + k * 5) % sopa.length])).join("");
+        tl.set("#CENA-t10", { textContent: txt }, T[10] + k * Q);
+      }
+      // 11 espaço que fecha: letter-spacing 0,5em -> 0 e opacidade, 18 quadros, expo.out
+      tl.fromTo("#CENA-t11", { letterSpacing: "0.5em", opacity: 0 }, { letterSpacing: "0em", opacity: 1, duration: 18 * Q, ease: "expo.out" }, T[11]);
+      // 12 desfoque que foca: blur 14 px -> 0 e opacidade, 10 quadros, power2.out
+      tl.fromTo("#CENA-t12", { filter: "blur(14px)", opacity: 0 }, { filter: "blur(0px)", opacity: 1, duration: 10 * Q, ease: "power2.out" }, T[12]);
+      tl.set({}, {}, D + TAIL);
+      window.__timelines["CENA"] = tl;
+    })();
+  </script>
+</template>

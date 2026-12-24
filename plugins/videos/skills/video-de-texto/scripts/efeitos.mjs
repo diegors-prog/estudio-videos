@@ -6,16 +6,23 @@
 //   node efeitos.mjs <pasta-video> --conferir       confere todos os <audio> do index.html (duração, fim, sobreposição)
 //   node efeitos.mjs --lista                        mostra os efeitos da media-use instalada (nome, duração, uso)
 //
-// efeitos.json: lista (ou { "efeitos": [...] }) de { "t": 14.52, "som": "pop", "vol": 0.25, "nota": "registro 1" }
-//   t     segundo da AÇÃO visível na linha do tempo do vídeo; o script começa o clipe antes, pelo atraso do golpe
-//   som   nome do efeito na media-use (pop, click-soft, whoosh-short, key-press, notification...)
-//   vol   0 a 1 (padrão 0.3); golpe: opcional, sobrescreve o atraso padrão do arquivo
+// efeitos.json: lista (ou { "efeitos": [...], "semente": 7 }) de itens de um destes jeitos:
+//   { "t": 14.52, "mov": "entra", "forca": 2 }        por regra: o movimento e a força escolhem a família do som e
+//                                                     um sorteio com semente escolhe o arquivo (lib/regras-som.mjs)
+//   { "t": 14.52, "som": "pop", "vol": 0.25 }         som escolhido à mão (passa direto, sem sorteio nem limite)
+//   t     segundo da AÇÃO visível na linha do tempo do vídeo; o script começa o clipe antes, pelo golpe do arquivo
+//         (medido uma vez por arquivo e guardado em assets/sfx/golpes.json)
+//   vol   0 a 1 (padrão: o da família, ou 0.3); golpe: opcional, sobrescreve o medido; nota: texto livre
+//   semente: muda o sorteio (padrão: o nome da pasta do projeto, então o mesmo vídeo sempre sai igual)
 // No index.html, dentro da composição raiz, deixe os dois marcadores (o script troca o que estiver entre eles):
 //   <!-- efeitos:inicio -->
 //   <!-- efeitos:fim -->
 import { appendFileSync, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { acharSkillTerceiro, ffprobeBin, garantirPasta, lerJson, rodar } from "../../antes-e-depois/scripts/lib/projeto.mjs";
+import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { acharSkillTerceiro, ffmpegBin, ffprobeBin, garantirPasta, lerJson, rodar } from "../../antes-e-depois/scripts/lib/projeto.mjs";
+import { golpeDoEnvelope, resolver } from "./lib/regras-som.mjs";
 
 const USO = [
   "Uso: node efeitos.mjs <pasta-video> <efeitos.json>",
@@ -23,7 +30,7 @@ const USO = [
   "     node efeitos.mjs --lista",
 ].join("\n");
 
-// atraso do começo do arquivo até o golpe audível (medido nos arquivos da media-use)
+// atraso do começo do arquivo até o golpe audível, se a medição não der (medido à mão nos arquivos da media-use)
 const GOLPE = { pop: 0.1, "key-press": 0.07, notification: 0.08, whoosh: 0.16, "whoosh-short": 0.16 };
 const FAIXA_INICIAL = 11; // a trilha fica na 10
 const FAIXA_MAX = 29;
@@ -84,6 +91,42 @@ function listar() {
   console.log("Na biblioteca, click = click-soft e whoosh = whoosh-short (mesmo arquivo). Clique forte: key-press.");
 }
 
+// golpe medido uma vez por arquivo (o cache vale enquanto o tamanho do arquivo não muda)
+function golpes(destino) {
+  const arq = join(destino, "golpes.json");
+  let cache = {};
+  try {
+    cache = existsSync(arq) ? JSON.parse(readFileSync(arq, "utf8")) : {};
+  } catch {
+    cache = {};
+  }
+  let mudou = false;
+  const medir = (arquivo) => {
+    const caminho = join(destino, arquivo);
+    const bytes = existsSync(caminho) ? statSync(caminho).size : -1;
+    const c = cache[arquivo];
+    if (c && c.bytes === bytes && Number.isFinite(c.golpe)) return c.golpe;
+    const r = spawnSync(ffmpegBin(), ["-v", "error", "-nostdin", "-t", "15", "-i", caminho, "-vn", "-ac", "1", "-ar", "8000", "-f", "f32le", "-"], { maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+    if (r.error || r.status !== 0 || !r.stdout || r.stdout.length < 160) return null;
+    const am = new Float32Array(r.stdout.buffer, r.stdout.byteOffset, Math.floor(r.stdout.length / 4));
+    const n = 40; // 5 ms
+    const rms = new Float32Array(Math.floor(am.length / n));
+    for (let i = 0; i < rms.length; i++) {
+      let s = 0;
+      for (let k = 0; k < n; k++) s += am[i * n + k] ** 2;
+      rms[i] = Math.sqrt(s / n);
+    }
+    const g = golpeDoEnvelope(rms, 0.005);
+    cache[arquivo] = { golpe: g, bytes };
+    mudou = true;
+    return g;
+  };
+  const gravar = () => {
+    if (mudou) writeFileSync(arq, JSON.stringify({ _leia: "GERADO pelo efeitos.mjs: segundo em que cada som bate (medido no arquivo). Apague para medir de novo.", ...cache }, null, 2) + "\n");
+  };
+  return { medir, gravar };
+}
+
 function aplicar(pastaVideo, arqLista) {
   const { arq, html } = lerIndex(pastaVideo);
   const a = html.indexOf(INI);
@@ -92,13 +135,17 @@ function aplicar(pastaVideo, arqLista) {
     throw new Error(`O index.html não tem os marcadores. Coloque dentro da composição raiz, depois da trilha:\n  ${INI}\n  ${FIM}`);
   }
   const bruto = lerJson(resolve(arqLista));
-  const lista = Array.isArray(bruto) ? bruto : bruto.efeitos;
-  if (!Array.isArray(lista) || !lista.length) throw new Error(`${arqLista}: a lista de efeitos está vazia.`);
+  const pedidos = Array.isArray(bruto) ? bruto : bruto.efeitos;
+  if (!Array.isArray(pedidos) || !pedidos.length) throw new Error(`${arqLista}: a lista de efeitos está vazia.`);
   const total = duracaoTotal(html);
   const origem = pastaSfx();
   const man = manifesto(origem);
+  const semente = (!Array.isArray(bruto) && bruto.semente != null ? bruto.semente : basename(resolve(pastaVideo)));
+  const { lista, calados } = resolver(pedidos, { semente, disponiveis: new Set(Object.keys(man)) });
+  if (!lista.length) throw new Error(`${arqLista}: o limite de densidade calou todos os efeitos.`);
   const destino = garantirPasta(join(pastaVideo, "assets", "sfx"));
   const copiados = [];
+  const G = golpes(destino);
 
   const clipes = lista.map((e, i) => {
     const nome = String(e.som || "").replace(/\.mp3$/i, "");
@@ -113,11 +160,13 @@ function aplicar(pastaVideo, arqLista) {
       copiados.push(arquivo);
     }
     const dur = Number(item.duration) > 0 ? Number(item.duration) : duracaoArquivo(dest);
-    const golpe = typeof e.golpe === "number" ? e.golpe : GOLPE[nome] || 0;
+    const medido = typeof e.golpe === "number" ? null : G.medir(arquivo);
+    const golpe = typeof e.golpe === "number" ? e.golpe : medido ?? GOLPE[nome] ?? 0;
     const vol = typeof e.vol === "number" ? Math.max(0, Math.min(1, e.vol)) : 0.3;
     const inicio = r2(Math.max(0, t - golpe));
     return { nome, arquivo, inicio, dur: r2(dur), vol, nota: e.nota || "" };
   });
+  G.gravar();
   const creditos = creditar(origem, destino, copiados);
 
   // faixas: a primeira (a partir da 11) em que o clipe não encosta no anterior
@@ -154,6 +203,7 @@ function aplicar(pastaVideo, arqLista) {
       : `Nenhum arquivo copiado: os efeitos já estavam em ${destino} (ficaram como estão). ${creditos}`,
   );
   for (const v of avisos) console.log(`aviso: ${v}`);
+  if (calados.length) console.log(`calados pelo limite de densidade: ${calados.join("; ")}`);
   // a conferência olha todos os <audio>; o que não é destes efeitos (a trilha, por exemplo) vira aviso, não erro
   const nossos = new Set(linhas.map((l, k) => `sfx-${String(k + 1).padStart(2, "0")}`));
   conferir(pastaVideo, nossos);

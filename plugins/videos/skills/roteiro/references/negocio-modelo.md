@@ -23,6 +23,11 @@ Só a que existe, com a frase aprovada (ou "nenhuma").
 Como o narrador fala do próprio trabalho, em primeira pessoa ("eu faço", "a gente entrega"); palavras que ele usa e
 palavras que ele nunca usaria.
 
+## Visual
+
+O perfil visual do vídeo (cores, fundo, legenda) fica guardado com versões em `conteudo/perfis/<cliente>/`, pela
+skill `video-falado` (`perfil.mjs ver "<cliente>"` mostra a atual). Aqui, só o nome do cliente usado lá.
+
 ## Casos, números e prazos
 
 Só com permissão de quem aparece e com a fonte. Cada um vale só para o caso contado.

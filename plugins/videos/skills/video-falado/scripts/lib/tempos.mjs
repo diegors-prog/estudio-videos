@@ -14,7 +14,12 @@ export const SEG_POR_PALAVRA = 0.38; // fala estimada (português, ritmo de víd
 export const RESPIRO = 0.45; // entre uma frase e outra, na estimativa
 const ENTRADA = 0.15; // na estimativa, a 1ª palavra começa um pouco depois do bloco
 const ANTECIPA = 0.1; // um trecho preso a uma palavra entra um pouco antes dela
-export const TRANSICOES = { corte: 0, push: 0.45, whip: 0.4 };
+export const TRANSICOES = { corte: 0, push: 0.45, whip: 0.4, iris: 0.5, fenda: 0.4 };
+// a íris abre num ponto da cena ("ponto": "30% 60%" no trecho; padrão: o meio da área de ação)
+export const PONTO_IRIS = "50% 45%";
+const PONTO = /^\d{1,3}(\.\d+)?% \d{1,3}(\.\d+)?%$/;
+// o que vai no ENTRA e no SAI das cenas: o tipo e, na íris, o ponto ("iris 30% 60%")
+const passagem = (s) => (s.transicao === "iris" ? `iris ${s.ponto || PONTO_IRIS}` : s.transicao);
 export const LAYOUTS = ["face", "split", "full", "sobre"];
 // layout do rosto em cada layout de trecho: "sobre" = rosto na tela toda com a cena transparente por cima
 export const ROSTO_DE = { face: "face", split: "split", full: "full", sobre: "face" };
@@ -108,7 +113,8 @@ export function itensNoTempo(sequence, lt) {
     const n = Number(s.frase);
     const b = lt.blocos[n - 1];
     if (!Number.isInteger(n) || !b) throw new Error(`${s.id}: "frase" ${s.frase} não existe (o roteiro tem ${lt.blocos.length} frases).`);
-    if (s.transicao != null && !(s.transicao in TRANSICOES)) throw new Error(`${s.id}: transicao "${s.transicao}" não existe (corte, push ou whip).`);
+    if (s.transicao != null && !(s.transicao in TRANSICOES)) throw new Error(`${s.id}: transicao "${s.transicao}" não existe (${Object.keys(TRANSICOES).join(", ")}).`);
+    if (s.ponto != null && (s.transicao !== "iris" || !PONTO.test(String(s.ponto)))) throw new Error(`${s.id}: "ponto" é só da íris, no formato "30% 60%" (x e y dentro da cena).`);
     let ini = b.ini;
     if (s.palavra) {
       const alvo = norm(s.palavra);
@@ -130,8 +136,8 @@ export function itensNoTempo(sequence, lt) {
     const prox = itens[k + 1];
     it.fim = prox ? prox.ini : lt.total;
     it.tail = prox && it.layout !== "face" && prox.layout !== "face" ? TRANSICOES[prox.transicao || "corte"] : 0;
-    it.entra = it.transicao && k > 0 && itens[k - 1].layout !== "face" && it.layout !== "face" ? it.transicao : "corte";
-    it.sai = prox && it.tail ? prox.transicao : "corte";
+    it.entra = it.transicao && k > 0 && itens[k - 1].layout !== "face" && it.layout !== "face" ? passagem(it) : "corte";
+    it.sai = prox && it.tail ? passagem(prox) : "corte";
     if (it.fim - it.ini < 0.3) throw new Error(`${it.id} fica só ${r3(it.fim - it.ini)} s na tela.`);
   });
   return itens;
@@ -194,17 +200,90 @@ export function efeitosDaCena(src, nome = "cena") {
   return r.SFX;
 }
 
-// ---- trilha: volume com entrada e saída suaves (data-automation da HyperFrames) ----
-// O <audio id="trilha"> com data-nivel="0.2" ganha do retime data-volume="1" e esta automação: sobe de 0 ao nível
-// em `entra` s, fica e desce a 0 nos últimos `sai` s. Sem data-nivel, o retime só acerta a duração (automação à mão).
-export function automacaoTrilha(total, nivel, { entra = 1, sai = 2.5 } = {}) {
+// ---- trilha: volume com entrada e saída suaves e abaixando sob a voz (data-automation da HyperFrames) ----
+// O <audio id="trilha"> com data-nivel="0.2" ganha do retime data-volume="1" e esta automação: sobe de 0 em `entra` s,
+// desce a 0 nos últimos `sai` s. Com os tempos reais da fala (`falas`), a música fica em data-nivel enquanto alguém
+// fala e sobe a `livre` nas pausas longas e antes da 1ª e depois da última palavra (ducking): abaixa em ATAQUE s, logo
+// antes da palavra, e só volta SEGURA s depois da última sílaba, subindo em SOLTURA s. Pausa mais curta que JUNTA não
+// mexe na música (bombear a cada respiro cansa). Sem data-nivel, o retime só acerta a duração (automação à mão).
+export const DUCK = { ataque: 0.08, soltura: 0.35, segura: 0.1, antes: 0.05, junta: 0.6, fator: 1.8 };
+const MAX_PONTOS = 500; // a HyperFrames aceita até 512 por faixa
+
+// trechos de fala contínua [{ ini, fim }] a partir das palavras ({ start, end }); pausas < junta ficam dentro do trecho
+export function trechosDeFala(palavras, { junta = DUCK.junta } = {}) {
+  const ws = (palavras || []).filter((w) => Number.isFinite(w.start) && Number.isFinite(w.end) && w.end >= w.start).sort((a, b) => a.start - b.start);
+  const out = [];
+  for (const w of ws) {
+    const ult = out[out.length - 1];
+    if (ult && w.start - ult.fim < junta) ult.fim = Math.max(ult.fim, w.end);
+    else out.push({ ini: w.start, fim: w.end });
+  }
+  return out;
+}
+
+// nível da trilha só pelo ducking (sem entrada/saída): pontos [{ t, v }] de 0 a T
+function pontosDucking(T, nivel, livre, falas, d) {
+  if (!falas.length) return [{ t: 0, v: livre }, { t: T, v: livre }];
+  const p = [{ t: 0, v: livre }];
+  const desce = (t) => { // a música já está em `nivel` em t
+    const a = Math.max(0, t - d.antes);
+    p.push({ t: Math.max(0, a - d.ataque), v: livre }, { t: a, v: nivel });
+  };
+  const sobe = (t) => { // a fala acabou em t
+    const a = Math.min(T, t + d.segura);
+    p.push({ t: a, v: nivel }, { t: Math.min(T, a + d.soltura), v: livre });
+  };
+  falas.forEach((f, i) => {
+    if (i === 0) desce(f.ini);
+    else {
+      const ant = falas[i - 1].fim;
+      // pausa curta demais para subir e descer: segura no nível
+      if (f.ini - ant < d.segura + d.soltura + d.ataque + d.antes) return;
+      sobe(ant);
+      desce(f.ini);
+    }
+  });
+  sobe(falas[falas.length - 1].fim);
+  p.push({ t: T, v: p[p.length - 1].v });
+  // ordem e sem tempo repetido (fica o último valor de cada tempo)
+  const m = new Map();
+  for (const x of p.filter((x) => x.t >= 0 && x.t <= T).sort((a, b) => a.t - b.t)) m.set(r3(x.t), x.v);
+  return [...m].map(([t, v]) => ({ t, v }));
+}
+
+const noPonto = (pts, t) => {
+  if (t <= pts[0].t) return pts[0].v;
+  for (let i = 1; i < pts.length; i++) {
+    if (t <= pts[i].t) {
+      const a = pts[i - 1], b = pts[i];
+      return b.t === a.t ? b.v : a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t);
+    }
+  }
+  return pts[pts.length - 1].v;
+};
+
+export function automacaoTrilha(total, nivel, { entra = 1, sai = 2.5, falas = null, livre = null, ducking = {} } = {}) {
   const n = Number(nivel);
   if (!Number.isFinite(n) || n <= 0 || n > 1) throw new Error(`trilha: data-nivel precisa ser um número entre 0 e 1 (veio ${JSON.stringify(nivel)}).`);
   const T = Number(total);
   const k = Math.min(1, (T * 0.8) / (entra + sai)); // vídeo curto: as rampas encolhem juntas
   const a = r3(entra * k);
   const b = r3(T - sai * k);
-  return JSON.stringify({ version: 1, lanes: [{ target: "volume", points: [{ t: 0, v: 0 }, { t: a, v: n }, { t: b, v: n }, { t: r3(T), v: 0 }] }] });
+  const semDuck = () => JSON.stringify({ version: 1, lanes: [{ target: "volume", points: [{ t: 0, v: 0 }, { t: a, v: n }, { t: b, v: n }, { t: r3(T), v: 0 }] }] });
+  if (!Array.isArray(falas)) return semDuck();
+  const L = livre == null ? Math.min(1, n * DUCK.fator) : Number(livre);
+  if (!Number.isFinite(L) || L < 0 || L > 1) throw new Error(`trilha: data-nivel-livre precisa ser um número entre 0 e 1 (veio ${JSON.stringify(livre)}).`);
+  if (Math.abs(L - n) < 1e-9) return semDuck(); // livre = nível: ducking desligado
+  const d = { ...DUCK, ...ducking };
+  let pts;
+  for (let junta = d.junta; ; junta += 0.4) { // fala picada demais: junta pausas maiores até caber
+    pts = pontosDucking(T, n, L, trechosDeFala(falas, { junta }), d);
+    if (pts.length + 4 <= MAX_PONTOS) break;
+  }
+  const fade = [{ t: 0, v: 0 }, { t: a, v: 1 }, { t: b, v: 1 }, { t: r3(T), v: 0 }];
+  const tempos = [...new Set([...pts.map((x) => x.t), ...fade.map((x) => x.t)])].sort((x, y) => x - y);
+  const points = tempos.map((t) => ({ t: r3(t), v: r3(noPonto(pts, t) * noPonto(fade, t)) }));
+  return JSON.stringify({ version: 1, lanes: [{ target: "volume", points }] });
 }
 
 // ---- clipe: gravação de tela dentro de uma cena (modelo "clipe") ----

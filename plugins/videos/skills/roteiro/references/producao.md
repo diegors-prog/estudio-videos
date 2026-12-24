@@ -9,8 +9,9 @@ voz alta com cronômetro e, se der muito diferente, troque os números. Conte as
 
 ## Metas por duração
 
-A fala é o vídeo menos a cartela final (~2,5 s no anúncio; post orgânico sem cartela usa a duração inteira). Valem
-estas metas e as proporções abaixo.
+A fala é o vídeo menos a cartela final (~2,5 s no anúncio; post orgânico sem cartela usa a duração inteira). No
+anúncio, a meta vale e reprova. No post orgânico, ela é só referência: a fala tem o tamanho que a ideia pede, do começo
+ao fim, e nada sai só para caber no tempo; informe a duração estimada e siga. As proporções abaixo valem para os dois.
 
 | Vídeo | Fala | Português | Espanhol |
 |---|---|---|---|

@@ -76,7 +76,7 @@ O `init` também cria `CLAUDE.md`, `AGENTS.md`, `package.json` e `meta.json`: de
   (1,05 a 2; padrão 1,3) quanto aproxima, `ate` a palavra em que volta (sem ela, 1,6 s depois ou no fim do trecho).
   Uma lista faz vários zooms no mesmo trecho.
 - `atraso`: segundos somados ao começo do trecho (o anterior fica esse tanto a mais na tela).
-- `rostoAnimado`, `transicao` (`push`, `whip`): `references/movimento.md`. `legenda`: y do topo da legenda no trecho.
+- `rostoAnimado`, `transicao` (`push`, `whip`, `iris` com `ponto` opcional, `fenda`): `references/movimento.md`. `legenda`: y do topo da legenda no trecho.
 - `id`: minúsculas, números e hífen; vira o prefixo de tudo na cena.
 - Fora da lista: `final`, os segundos que o vídeo segura depois da última palavra (padrão 2; de 0,3 a 8; o
   `tomadas.mjs escolher` também lê) e `volumes`, o volume de cada efeito sonoro (`{"pop": 0.3, "whoosh": 0.5}`, de 0
@@ -120,7 +120,9 @@ Para um print: salve em `assets/telas/` e troque o conteúdo de `#<id>-view` da 
     A busca ignora acento, maiúscula e pontuação: "É", "é" e "e" são a mesma palavra, e `at("e", 2)` pode cair no
     "É" do começo da frase. Conte as vezes assim, ou prenda a batida a uma palavra que só aparece uma vez;
   - `T`: as batidas; `SFX`: `[["pop", T.x], ...]` com `whoosh`, `pop`, `tick`, `typing` ou qualquer nome da
-    `media-use` (`efeitos.mjs --lista`).
+    `media-use` (`efeitos.mjs --lista`). Os sete nomes de sempre (`whoosh`, `pop`, `tick`, `click`, `typing`,
+    `notification`, `sparkle`) passam pelas regras de som da `video-de-texto` (movimento, força, sorteio sem repetir,
+    limite de densidade; `references/som.md` dela); outro nome toca o arquivo dele, sem sorteio.
 - Depois do bloco: `M.entra_cena(tl, "<id>", ENTRA)` no começo, `M.sai_cena(tl, "<id>", SAI, D)` no fim, e a timeline
   registrada em `window.__timelines["<id>"]`.
 
@@ -145,10 +147,16 @@ Entre os marcadores `trilha` do index.html:
 <audio id="trilha" class="clip" src="assets/audio/trilha.mp3" data-start="0" data-duration="10" data-nivel="0.2" data-track-index="10"></audio>
 ```
 
-O retime acerta a duração e, com `data-nivel`, escreve `data-volume="1"` e uma `data-automation` que sobe de 0 ao
-nível no primeiro segundo e desce a 0 nos últimos 2,5 s (o vídeo não termina com a música cortada). Por baixo de voz,
+O retime acerta a duração e, com `data-nivel`, escreve `data-volume="1"` e uma `data-automation` que sobe de 0 no
+primeiro segundo e desce a 0 nos últimos 2,5 s (o vídeo não termina com a música cortada). Por baixo de voz,
 `data-nivel` de 0,15 a 0,25. Sem `data-nivel`, o retime só acerta a duração e o volume fica com você
 (`<skill>/../video-de-texto/references/som.md`). Música mais curta que o vídeo: o retime avisa.
+
+Com a gravação montada (tempos reais), a música abaixa sozinha sob a voz: fica em `data-nivel` enquanto alguém fala e
+sobe a `data-nivel-livre` antes da primeira palavra, depois da última e em cada pausa de 0,6 s ou mais. Abaixa em
+0,08 s, logo antes da palavra, e volta 0,1 s depois da última sílaba, subindo em 0,35 s; respiro curto não mexe na
+música. Sem `data-nivel-livre`, ela sobe a 1,8 vez o nível (0,2 vira 0,36). Para a música não mexer, ponha
+`data-nivel-livre` igual a `data-nivel`. Com tempos estimados (antes de gravar) não há ducking.
 
 ## Paleta
 
@@ -163,6 +171,9 @@ Para vários vídeos com a mesma cara, o que é da série fica no bloco `serie` 
 luzes, grade, cores do código e da legenda). Projeto novo da mesma série:
 `node "<skill>/scripts/novo.mjs" "<nome>" --serie "<projeto da série>"` copia o bloco; o resto do theme.css fica o da
 versão atual da skill. De um projeto feito antes da 0.6.1 (sem o bloco), ele copia as cores do `:root`.
+O mesmo bloco, guardado com versões por cliente, é o perfil visual (`perfil.mjs`): `--perfil "<cliente>"` no lugar do
+`--serie` usa a versão atual, e `perfil.mjs aplicar "<cliente>" "<projeto>" --versao v2` leva uma versão a um projeto
+que já existe.
 
 - Grade de fundo (planta de engenharia bem fraca, que desce devagar): `--grade: 1` no bloco; `--grade-cor` em r, g, b.
   O `#bg-grid` já está no index.html (desligado com 0).

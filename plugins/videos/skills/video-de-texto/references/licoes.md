@@ -4,6 +4,13 @@ Cada item virou regra porque um revisor pegou o erro num vídeo pronto (três ro
 Os exemplos usam um texto fictício, "Saber quando não regar" (a planta morre de tanto cuidado; o difícil é segurar o
 regador), só para mostrar a regra.
 
+## Antes de gastar
+- **A proposta cabe numa frase:** antes de gerar imagem, vídeo ou voz com crédito pago, escreva o que a cena mostra, o
+  que muda nela e por quê, numa frase só ("o regador inclina, para no ar e volta: a regra é segurar"). Se não cabe,
+  ainda não é uma cena.
+- **Teste barato primeiro:** a mesma ideia num rascunho de HTML com formas simples, um `snapshot` ou uma imagem só,
+  em baixa. Mostre à pessoa; o crédito só é gasto depois do ok, e numa cena de cada vez.
+
 ## Emendas e entradas
 - **Quadro 0 limpo:** no primeiro quadro de cada cena só aparece o que está sob o chão opaco dela. Fundo, títulos,
   trilhos e textos começam com `opacity: 0` no CSS e entram por tween. Senão a cena nova imprime por cima da anterior.
@@ -38,6 +45,10 @@ regador), só para mostrar a regra.
   abre): ícone fixo + pulso na chegada.
 
 ## Leitura
+- **Uma imagem por ideia:** cada cena carrega uma ideia. Frase com duas ideias ganha duas imagens, uma depois da
+  outra; duas coisas novas ao mesmo tempo, o olho escolhe uma e a fala da outra se perde.
+- **Nenhum rótulo flutuando:** todo texto pequeno fica dentro, encostado ou ligado por um traço ao objeto que ele
+  nomeia. Rótulo solto no ar vira enfeite e ninguém sabe a quem ele pertence.
 - Texto parado enquanto é lido; movimento de câmera ou de layout acontece antes de a frase entrar.
 - Ordem de leitura explícita: o exemplo (o vaso, o bilhete, a frase) sozinho ~1,2 s, depois a regra, depois a ação.
 - **Uma cor de destaque por vez:** só a rota atual fica no acento; a anterior vira rastro (35%) com selo verde.

@@ -14,9 +14,10 @@ HTML), FFmpeg e Parakeet ou Whisper (transcrição da fala, pela própria HyperF
 |---|---|
 | "faz um vídeo de antes e depois com estas fotos" | Vídeo vertical de antes e depois a partir das fotos do cliente, com setas no que muda, e uma pasta de entrega (vídeo, comparativos e imagens). Serve para obra pronta (fotos reais do depois) e para proposta (o depois simulado com IA em cima da foto). Paisagismo e reforma já vêm prontos; outro ramo, o Claude cria com você. |
 | "transforma este texto num vídeo" | Um vídeo animado de até 60 s a partir de um post, artigo ou ideia. |
-| "edita minha gravação com as telas por cima" | Você falando para a câmera e, em cima, a prova do que você diz (print da ferramenta, linha do código, número, link), com legenda palavra por palavra e efeitos. Grave cada frase quantas vezes quiser: o Claude acha cada uma na gravação e fica com a última inteira. Antes de gravar, o vídeo inteiro já aparece na prévia. |
-| "que efeito eu uso para abrir?" ou "tira o meu fundo e me põe na frente do print" | Um catálogo de 15 efeitos de vídeo vertical (parede de manchetes, zoom que atravessa, vertigem, tela verde, mockup de celular, órbita, texto adesivo, antes e depois e outros), cada um com quando usar, a frase para pedir e um exemplo pronto. O recorte do seu fundo sai no seu computador: com fundo verde pelo FFmpeg, sem ele por IA. |
-| "escreve o roteiro de um anúncio de 60 segundos" | Roteiro falado pelo método kishotenketsu (abertura, desenvolvimento, virada e fecho), com folha de gravação. |
+| "edita minha gravação com as telas por cima" | Você falando para a câmera e, em cima, a prova do que você diz (print da ferramenta, linha do código, número, link), com legenda palavra por palavra e efeitos. Grave cada frase quantas vezes quiser: o Claude acha cada uma na gravação e fica com a última inteira. Ou fale solto, sem roteiro: ele aponta silêncio, "hum", palavra repetida e frase recomeçada e só corta o que você aprovar. A música abaixa sozinha quando você fala. Antes de gravar, o vídeo inteiro já aparece na prévia. |
+| "que efeito eu uso para abrir?" ou "tira o meu fundo e me põe na frente do print" | Um catálogo de 15 efeitos de vídeo vertical (parede de manchetes, zoom que atravessa, vertigem, tela verde, mockup de celular, órbita, texto adesivo, antes e depois e outros), cada um com quando usar, a frase para pedir e um exemplo pronto. O recorte do seu fundo sai no seu computador: com fundo verde pelo FFmpeg, sem ele por IA. Também: 12 jeitos de animar texto e 5 passagens entre cenas, com a prova de 3 s da emenda antes do render inteiro. |
+| "escreve o roteiro de um anúncio de 60 segundos" ou "transforma esta fala minha num roteiro" | Roteiro falado pelo método kishotenketsu (abertura, desenvolvimento, virada e fecho), com folha de gravação, escrito a partir de como você fala. Um verificador aponta o que soa como texto de IA, e a voz do computador lê o roteiro para você ouvir o ritmo antes de gravar. |
+| "quero pôr uma música em alta pelo app" | O vídeo sai sem a faixa, com o segundo em que a música deve entrar e as batidas anotados para você escolher no Instagram ou no TikTok. |
 | "o que está viralizando no meu nicho?" ou "disseca este vídeo" | Os vídeos curtos que mais cresceram no seu nicho no YouTube e a forma de um vídeo que deu certo (link do YouTube ou arquivo que você salvou do Instagram ou do TikTok), num molde para reaproveitar. |
 | "faz o próximo post do meu Instagram" | Do molde ao post: roteiro, produção, revisão, três aberturas para testar e o registro dos números. |
 | "revisa este vídeo antes de eu postar" | A IA assiste com som e aponta corte seco, palavra comida e erro de fala. |
@@ -34,7 +35,8 @@ HTML), FFmpeg e Parakeet ou Whisper (transcrição da fala, pela própria HyperF
     automática do espião usa a chave do YouTube, que é grátis;
   - garimpo: conta na Apify, com crédito grátis todo mês; cada coleta mostra o custo antes e respeita o teto do mês
     que você combinar;
-  - trilha: uma música baixada por você (a Pixabay Music permite uso comercial).
+  - trilha: uma música baixada por você (a Pixabay Music permite uso comercial), ou a música do próprio app, posta
+    por você na hora de publicar.
 - **Vídeo falado:** a gravação é do seu celular. A transcrição roda no seu computador, com o Parakeet: na primeira
   vez ele é baixado (uns 670 MB). Português, espanhol e mais 23 línguas europeias; para outra língua entra o Whisper,
   que no Windows e no Linux pede git, cmake e um compilador C.

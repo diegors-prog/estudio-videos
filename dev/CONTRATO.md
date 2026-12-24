@@ -27,25 +27,30 @@ estudio-videos/
         │   ├── SKILL.md
         │   ├── references/             método, cenas e tempos, som, render, lições, ramos/<ramo>.md
         │   ├── scripts/                build.mjs, hf.mjs, ferramentas (abaixo), ramos/<pacote>.mjs
-        │   │   └── lib/                projeto.mjs, cli.mjs, imagem.mjs, folhas.mjs, config.mjs, som.mjs
+        │   │   └── lib/                projeto.mjs, cli.mjs, imagem.mjs, folhas.mjs, config.mjs, som.mjs, prova.mjs,
+        │   │                           movimento.mjs, batidas.mjs (os três puros)
         │   ├── assets/fonts/           PermanentMarker.woff2 + .ttf + LICENSE.txt (Apache-2.0)
         │   └── exemplos/               paisagismo-ficticio, reforma-ficticia, teste-rapido
         ├── gerar-imagem/               gerar e editar imagem: modo codex ou manual (scripts/gerar.mjs)
         ├── video-de-texto/             texto vira vídeo animado
         │   ├── references/             projeto-modelo, som, lições
-        │   └── scripts/                pasta.mjs, efeitos.mjs, master.mjs
+        │   └── scripts/                pasta.mjs, efeitos.mjs, master.mjs; lib/regras-som.mjs (puro)
         ├── video-falado/               gravação da pessoa + telas por cima; tempos tirados da fala
         │   ├── references/             roteiro, gravacao, movimento, projeto-modelo
-        │   ├── scripts/                novo.mjs, retime.mjs, tomadas.mjs
-        │   │   └── lib/                tomadas.mjs (puro), tempos.mjs (puro), legenda.mjs, sons.mjs, midia.mjs (FFmpeg)
+        │   ├── scripts/                novo.mjs, retime.mjs, tomadas.mjs, perfil.mjs
+        │   │   └── lib/                tomadas.mjs (puro), tempos.mjs (puro), limpeza.mjs (puro), legenda.mjs, sons.mjs,
+        │   │                           midia.mjs (FFmpeg)
         │   └── template/               index.html, assets/ (motion.js, theme.css), cenas/<modelo>.html (prefixo CENA),
         │                               timing.json e captions/frases.json de demonstração (--demo), vazio/ (padrão)
         ├── efeitos-visuais/            catálogo de 15 efeitos verticais + exemplo de cada + recorte de fundo verde
         │   ├── references/catalogo.md  fonte única dos textos (quando usar, peça assim...): mostruário e carrossel leem
+        │   ├── references/             texto-animado.md (12 entradas de texto), passagens.md (5 passagens entre cenas)
         │   ├── scripts/                catalogo.mjs (lê o catálogo), tela-verde.mjs (FFmpeg chromakey -> VP9 com alfa)
-        │   └── exemplos/               NN-<id>.html no formato de cena do video-falado (01, 08 e 12 são cenas dele)
+        │   └── exemplos/               NN-<id>.html no formato de cena do video-falado (01, 08 e 12 são cenas dele);
+        │                               texto-animado.html (mostruário, sem número: fica fora dos modelos)
         ├── roteiro/                    roteiro falado pelo método kishotenketsu (anúncio e post orgânico)
-        │   └── references/             metodo.md, caminhos, producao, espanhol, negocio-modelo
+        │   ├── references/             metodo.md, caminhos, producao, espanhol, negocio-modelo, escrita-para-o-ouvido
+        │   └── scripts/                cara-de-ia.mjs, narracao.mjs, voz-guia.mjs; lib/sinais.mjs e lib/narracao.mjs (puros)
         ├── espiao/                     vídeos que cresceram no nicho -> moldes (forma reaproveitável)
         │   ├── references/             formato-molde.md, radar-modelo.json
         │   └── scripts/                lib, buscar, dissecar, noturno, biblioteca (.mjs)
@@ -84,7 +89,18 @@ parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da p
 - timing.json, fora da lista: `final` (0,3 a 8 s, padrão 2; `lib/tomadas.mjs` corta a última frase com ele) e
   `volumes` (0 a 1 por tipo de efeito, por cima de `MAPA` em `lib/sons.mjs`). No trecho: `clipe`/`clipeInicio`
   (modelo clipe), `zoom` (vira `ZOOM` no bloco rosto do index.html, que anima `#face-zoom`), layout `sobre` (rosto
-  como face, host com z-index 5). Trilha com `data-nivel` ganha `data-automation` (rampas de 1 e 2,5 s).
+  como face, host com z-index 5). Trilha com `data-nivel` ganha `data-automation` (rampas de 1 e 2,5 s); com tempos
+  reais, a curva também abaixa sob a fala (`automacaoTrilha` com `falas`: ataque 0,08 s, segura 0,1 s, soltura
+  0,35 s, pausas menores que 0,6 s juntas, `data-nivel-livre` ou 1,8x o nível na pausa, até 500 pontos).
+- Transições (`TRANSICOES` em `lib/tempos.mjs`): `push`, `whip`, `iris` (com `ponto` "x% y%" opcional, que vai no
+  ENTRA/SAI como `"iris 30% 60%"`) e `fenda`. Íris e fenda animam a mesma variável CSS nas duas cenas (`clip-path` na
+  que entra, `mask-image` na que sai), para dar o mesmo resultado com qualquer uma por cima.
+- Limpeza dentro da tomada (`tomadas.mjs limpar | livre`, puro em `lib/limpeza.mjs`): silêncio medido no envelope
+  (> 0,45 s, deixa 0,1 s), muletas por idioma (as de "só sugere" nunca saem sozinhas), palavra repetida, frase
+  recomeçada (fica a última), borda na pausa real. `gravacao/limpeza.json` com `aplicar` por corte, que a pessoa
+  aprova; o `montar` aplica (`tom.pedacos`). Modo livre: as frases saem do que foi dito (`captions/frases.json`).
+- Perfil visual por cliente (`perfil.mjs`): o bloco serie em `<conteudo>/perfis/<cliente>/vN.css` + `historico.md`;
+  nunca sobrescreve (guardar o mesmo visual não cria versão; restaurar copia como versão nova); `novo.mjs --perfil`.
 - Visual da série: o bloco `/* serie:inicio ... /* serie:fim */` do `theme.css` (paleta, `--grade`, `--sx-*`, legenda).
   `novo.mjs --serie "<projeto>"` copia o bloco (`lib/serie.mjs`; tema sem marcadores: só as variáveis do `:root`).
   O `#bg-grid` do index.html segue `--grade` (0 desliga). O retime não mexe no `theme.css`.
@@ -109,8 +125,13 @@ parecido, campo `pacote`). Quando os dois lugares têm o mesmo nome, vale o da p
   negócio, criado pelo roteiro a partir de `roteiro/references/negocio-modelo.md`), `radar/<conta>.json` (modelo em
   `espiao/references/radar-modelo.json`), `moldes/<id>/molde.json` e `molde.md` (formato em
   `espiao/references/formato-molde.md`), `posts/<conta>/<data>-<slug>/post.md` (mais `roteiro.md` e
-  `roteiro-<versão>.json`), `roteiros/<id>/` e `relatorios/`.
+  `roteiro-<versão>.json`), `roteiros/<id>/`, `relatorios/` e `perfis/<cliente>/` (perfil visual, pelo `perfil.mjs` do
+  video-falado).
 - `espiao/scripts/lib.mjs` acha a pasta de trabalho por `pastaTrabalho()` de `antes-e-depois/scripts/lib/config.mjs`.
+- Roteiro, sem dependências e sem rede: `cara-de-ia.mjs` (suspeitas com linha, regra e sugestão, de `lib/sinais.mjs`;
+  nunca reescreve, saída 0 sempre; a duração a 2,5 palavras/s é só informação, nunca alerta), `narracao.mjs` (grava
+  `<arquivo>-narracao.txt` ao lado, com número e dinheiro por extenso; siglas só com `--siglas`; só português) e
+  `voz-guia.mjs` (voz do sistema: System.Speech, `say` ou espeak-ng; `--frases 1-2` lê só o gancho).
 - Chaves da pessoa, nunca impressas e recusadas se tiverem espaço ou quebra de linha: `~/.config/gemini/chave.txt`
   (ou `GEMINI_API_KEY`) e `~/.config/youtube/chave.txt` (ou `YOUTUBE_API_KEY`). Vale para todo script que lê chave,
   inclusive o `assistir.mjs`, que não depende das outras skills e tem a própria recusa e a própria limpeza de mensagem.
@@ -369,6 +390,9 @@ Os da antes-e-depois ficam em `skills/antes-e-depois/scripts/`, rodados como `no
 | `trilha.mjs` | `buscar "<consulta>" [--limite N]` (até 50) / `baixar "<consulta>" <id> <projeto>` / `baixar "<consulta>" <id> --saida <arq.mp3>` / `medir <arquivo> [--duracao N] [--json]` / `usar <arquivo> <projeto>` / `usar <arquivo> --saida <arq.mp3>` | trilha: catálogo HeyGen (login da pessoa; o baixar procura o id entre os mesmos 50), medição do RMS por segundo, uso de arquivo local; com `<projeto>`, grava video/assets/bgm/track.mp3 e preenche `projeto.trilha`; com `--saida`, só o arquivo (video-de-texto) |
 | `medir.mjs` | `<video.mp4> [--saida <folha.jpg ou pasta>] [--json]` | ffprobe, blackdetect, ebur128 e folha de quadros; dentro de um projeto, confere a duração com o total do resolvido.json (± 0,1 s) e avisa se o mp4 é mais velho que o último build; com o som fora, imprime o comando do master.mjs; código 0 aprovado, 2 reprovado, 1 erro |
 | `entregar.mjs` | `<projeto> [--video <mp4>] [--mesmo-assim]` | entrega/: vídeo (`<titulo>[-<ramo>].mp4`; recusa duração diferente da do projeto sem `--mesmo-assim`), NN-<foto>-depois.jpg, NN-<foto>-antes-e-depois.jpg e camadas extras (da imagem em uso, com aviso de composto velho) e REVIEW.md inicial com as notas de conferencia/notas-review.md e lacunas "(preencha ...)"; sem vídeo e sem video/resolvido.json, o REVIEW.md sai no modelo "só imagens" (sem seção de vídeo nem lacunas do medir) |
+| `prova.mjs` | `<projeto> [--em <s> \| --emenda <s>] [--dur 3-6] [--quality draft] [--plano]` | acha a janela de 3 a 6 s com mais coisa (`lib/prova.mjs`: cenas, transições, rosto, zoom, efeitos, emendas da fala), renderiza só ela (`render --start --end`) e monta `renders/prova_<a>-<b>-emendas.jpg` com os quadros 1, 2, 6 e 12 de cada lado de cada troca; `--emenda` começa 1 s antes da troca |
+| `movimento.mjs` | `<video.mp4> [--json]` / `--referencia <a.mp4> <b.mp4> ...` | régua de movimento (`lib/movimento.mjs`): quadros que mudam por segundo, % parado, maior parada, trancos e cortes por minuto, ao lado de `FAIXAS` (medidas em 4 vídeos aprovados); fora da faixa só avisa |
+| `plataforma.mjs` | `<projeto> [--musica <arq>] [--momento <s>] [--saida <txt>]` | modo música do app: `entrega/plataforma.txt` com duração, cortes, momento forte e, com `--musica`, BPM, cortes fora da batida e onde a música deve começar (`lib/batidas.mjs`); avisa se a trilha ainda está no index.html |
 
 `conferencia/composicao.json` (compor.mjs, gravado sem BOM por um .tmp renomeado): uma entrada `"<foto>-<camada>"`,
 trocada a cada rodada, com `status` (`composto`, `recusado` ou `forcado`), `motivo` (na recusa e no forçado), `data`,
@@ -403,7 +427,7 @@ Vídeo de texto: `skills/video-de-texto/scripts/`.
 | Script | Uso | Faz |
 |---|---|---|
 | `pasta.mjs` | sem argumentos / `--definir "<pasta>" [--mesmo-assim]` / `--projeto <nome>` | pasta de projetos (`video_de_texto.pasta`, senão `pastaTrabalho`, senão ~/estudio-videos), com as regras de `lib/config.mjs`; `--projeto` mostra o caminho e o comando de `init` pelo hf.mjs |
-| `efeitos.mjs` | `<pasta-video> <efeitos.json>` / `<pasta-video> --conferir` / `--lista` | efeitos da media-use em assets/sfx/ (só os que faltam; o `CREDITS.md` existente só ganha linhas) e os `<audio>` entre os marcadores do index.html; confere duração, fim e sobreposição (depois de escrever: problema fora dos efeitos só avisa, saída 0; num deles, saída 2) |
+| `efeitos.mjs` | `<pasta-video> <efeitos.json>` / `<pasta-video> --conferir` / `--lista` | efeitos da media-use em assets/sfx/ (só os que faltam; o `CREDITS.md` existente só ganha linhas) e os `<audio>` entre os marcadores do index.html; pedido `{t, mov, forca}` vira som por `lib/regras-som.mjs` (família, sorteio com `semente` sem repetir seguido, ±1 dB, limite de densidade) e `{t, som, vol}` passa direto; o ponto de golpe de cada arquivo é medido uma vez (`assets/sfx/golpes.json`); confere duração, fim e sobreposição (depois de escrever: problema fora dos efeitos só avisa, saída 0; num deles, saída 2) |
 | `master.mjs` | `<entrada.mp4> <saida.mp4> [--alvo -15] [--silencio ini-fim ...]` | ganho fixo + limitador com o vídeo copiado; alvos de `lib/som.mjs` |
 
 ## Pacote visual de ramo (`<pacote>.mjs`)
@@ -445,6 +469,6 @@ vez em vez de se desenhar. Trocando só esses dois valores de volta, a saída do
 ## Para lançar uma versão
 
 Suba o `version` de `plugins/videos/.claude-plugin/plugin.json`, gravando o arquivo sem BOM (com BOM, o
-`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo, do video-falado, dos efeitos-visuais e dos ajustes da 0.6.1,
+`claude plugin update` instala a versão como "unknown" sem dar erro), rode `node dev/testes/rodar.mjs` (testes do garimpo, do video-falado, dos efeitos-visuais e dos ajustes da 0.6.1 e da 0.7.0,
 com casa falsa e sem rede: precisam passar todos) e `claude plugin validate .` e
 `claude plugin validate plugins/videos` na raiz do repositório.

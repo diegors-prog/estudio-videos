@@ -1,6 +1,6 @@
 # Método: quatro tempos para vídeo curto
 
-Este é o método da skill para a fala de anúncios de cerca de 60 s e de posts de 25 a 45 s, com o narrador (em geral o
+Este é o método da skill para a fala de anúncios de cerca de 60 s e de posts curtos (em geral de 25 a 45 s), com o narrador (em geral o
 dono do negócio) falando para a câmera. Metas de palavras e proporções ficam em `producao.md`.
 
 A base é o kishotenketsu, a estrutura narrativa clássica em quatro tempos. Ela não depende de conflito: a força vem de
@@ -14,7 +14,7 @@ um elemento novo que muda o sentido do que veio antes.
   de resolver, em contraste com o que o público já tenta.
 - **Ketsu, o fecho.** O produto de passagem, o eco da abertura e um convite leve.
 
-No post de 25 a 45 s, os tempos encolhem, mas nenhum some.
+No post curto, os tempos encolhem, mas nenhum some.
 
 **Por que a virada é escrita primeiro.** Tudo serve a ela: a abertura leva até ela, o desenvolvimento planta o que ela
 usa e o fecho colhe o que ela resolveu. Sem uma causa ligando as duas dores, nenhum gancho salva o vídeo.

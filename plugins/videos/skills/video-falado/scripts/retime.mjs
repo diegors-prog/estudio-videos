@@ -141,7 +141,7 @@ export async function retime(projeto, { efeitos = true } = {}) {
   }
   itens.forEach((it, k) => {
     const ant = itens[k - 1];
-    if (it.entra !== "corte" && ant.layout !== it.layout) avisos.push(`${it.id}: ${it.entra} entre layouts diferentes (${ant.layout} -> ${it.layout}) fica estranho; prefira corte.`);
+    if (it.entra !== "corte" && ant.layout !== it.layout) avisos.push(`${it.id}: ${it.entra.split(" ")[0]} entre layouts diferentes (${ant.layout} -> ${it.layout}) fica estranho; prefira corte.`);
     if (it.transicao && it.transicao !== "corte" && it.entra === "corte") avisos.push(`${it.id}: transicao "${it.transicao}" ignorada (só vale entre duas cenas).`);
   });
   const usadas = new Set(itens.map((i) => `${i.id}.html`).concat("legenda.html"));
@@ -200,7 +200,11 @@ export async function retime(projeto, { efeitos = true } = {}) {
     let tag = tagTrilha.replace(/(\sdata-duration=")[^"]*(")/, `$1${total}$2`);
     const nivel = (tag.match(/\sdata-nivel="([^"]*)"/) || [])[1];
     if (nivel != null) {
-      const auto = automacaoTrilha(total, nivel).replace(/'/g, "&#39;");
+      // com a gravação montada, a música abaixa sob a voz e sobe nas pausas (data-nivel-livre; igual ao nível desliga)
+      const livre = (tag.match(/\sdata-nivel-livre="([^"]*)"/) || [])[1];
+      const iniT = Number((tag.match(/\sdata-start="([^"]*)"/) || [])[1]) || 0;
+      const falas = lt.fonte === "reais" ? lt.palavras.map((w) => ({ start: w.start - iniT, end: w.end - iniT })) : null;
+      const auto = automacaoTrilha(total, nivel, { falas, livre: livre ?? null }).replace(/'/g, "&#39;");
       tag = /\sdata-automation='/.test(tag) ? tag.replace(/(\sdata-automation=')[^']*(')/, `$1${auto}$2`) : tag.replace(/<audio\b/, `<audio data-automation='${auto}'`);
       tag = /\sdata-volume="/.test(tag) ? tag.replace(/(\sdata-volume=")[^"]*(")/, "$11$2") : tag.replace(/<audio\b/, '<audio data-volume="1"');
     }

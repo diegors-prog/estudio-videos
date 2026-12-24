@@ -344,16 +344,30 @@ export function montagem(frases, textos) {
     const tom = f.tomadas[f.escolhida - 1];
     const ini = Math.round(tom.ini * FPS) / FPS;
     const fim = Math.round(tom.fim * FPS) / FPS;
-    const dur = fim - ini;
+    // tomada limpa (limpeza.mjs): vários pedaços da mesma gravação, em sequência
+    const peds = Array.isArray(tom.pedacos) && tom.pedacos.length ? tom.pedacos : [[ini, fim]];
+    const dur = peds.reduce((s, [a, b]) => s + (b - a), 0);
     if (!(dur > 0)) throw new Error(`frase ${f.n}: corte vazio (${tom.ini} a ${tom.fim})`);
-    trechos.push({ frase: f.n, gravacao: tom.gravacao, ini: r3(ini), fim: r3(fim) });
+    for (const [a, b] of peds) trechos.push({ frase: f.n, gravacao: tom.gravacao, ini: r3(a), fim: r3(b) });
     blocos.push({ ini: r3(t), fim: r3(t + dur) });
+    const pIni = peds[0][0];
+    const pFim = peds[peds.length - 1][1];
+    // segundo da gravação -> segundo do vídeo (o que cai num corte vai para a emenda)
+    const noVideo = (x) => {
+      let off = t;
+      for (const [a, b] of peds) {
+        if (x < a) return off;
+        if (x <= b) return off + x - a;
+        off += b - a;
+      }
+      return off;
+    };
     const ws = palavrasDoTexto(textos ? textos[fi] : f.texto);
     ws.forEach((w, i) => {
-      const [s, e] = (tom.palavras && tom.palavras[i]) || [ini, fim];
-      const cs = Math.min(Math.max(s, ini), fim);
-      const ce = Math.min(Math.max(e, cs), fim);
-      palavras.push({ text: w.text, start: r3(t + cs - ini), end: r3(t + ce - ini), frase: fi });
+      const [s, e] = (tom.palavras && tom.palavras[i]) || [pIni, pFim];
+      const cs = noVideo(Math.min(Math.max(s, pIni), pFim));
+      const ce = Math.max(cs, noVideo(Math.min(Math.max(e, s), pFim)));
+      palavras.push({ text: w.text, start: r3(cs), end: r3(ce), frase: fi });
     });
     t += dur;
   });

@@ -8,15 +8,17 @@ import { fileURLToPath } from "node:url";
 
 const EFEITOS = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "video-de-texto", "scripts", "efeitos.mjs");
 
-// nome usado nas cenas -> efeito da media-use e volume (por baixo de voz: mais alto que no vídeo só com trilha)
+// nome usado nas cenas -> movimento e força das regras de som da video-de-texto (lib/regras-som.mjs: a família e o
+// sorteio do arquivo saem dali), o som de sempre (se a regra não achar arquivo) e o volume (por baixo de voz: mais
+// alto que no vídeo só com trilha)
 export const MAPA = {
-  whoosh: { som: "whoosh", vol: 0.45 },
-  pop: { som: "pop", vol: 0.4 },
-  tick: { som: "click-soft", vol: 0.35 },
-  click: { som: "click-soft", vol: 0.35 },
-  typing: { som: "typing", vol: 0.25 },
-  notification: { som: "notification", vol: 0.35 },
-  sparkle: { som: "sparkle", vol: 0.3 },
+  whoosh: { mov: "desliza", forca: 2, som: "whoosh", vol: 0.45 },
+  pop: { mov: "entra", forca: 2, som: "pop", vol: 0.4 },
+  tick: { mov: "clique", forca: 1, som: "click-soft", vol: 0.35 },
+  click: { mov: "clique", forca: 1, som: "click-soft", vol: 0.35 },
+  typing: { mov: "digita", forca: 2, som: "typing", vol: 0.25 },
+  notification: { mov: "alerta", forca: 2, som: "notification", vol: 0.35 },
+  sparkle: { mov: "revela", forca: 1, som: "sparkle", vol: 0.3 },
 };
 const COLADOS = 0.08; // dois iguais mais perto que isto viram um
 
@@ -66,7 +68,9 @@ export function montarEfeitos({ itens, destaques, total, volumes = {} }) {
     const m = MAPA[c.tipo] || { som: c.tipo, vol: 0.35 };
     const vol = volumes[c.tipo] ?? m.vol;
     if (vol <= 0) continue;
-    lista.push({ t: r3(c.t), som: m.som, vol, nota: `${c.tipo} · ${c.de}` });
+    // o pulo da palavra grande cai na palavra: som fixo, fora do sorteio e do limite de densidade
+    const regra = m.mov && !c.kin ? { mov: m.mov, forca: m.forca } : {};
+    lista.push({ t: r3(c.t), som: m.som, ...regra, vol, nota: `${c.tipo} · ${c.de}` });
   }
   return { lista, calados };
 }

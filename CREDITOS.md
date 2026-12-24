@@ -29,6 +29,8 @@ Internacional (CC BY-NC 4.0)**. O texto completo está em [LICENSE](LICENSE).
   própria licença (Archivo e Caveat, SIL OFL; Three.js, MIT), anotada no catálogo.
 - **Recorte da pessoa sem fundo verde**: `remove-background` da HyperFrames (Apache-2.0), com o modelo u2net_human_seg
   (Apache-2.0), baixado e rodado no computador da pessoa.
+- **Voz-guia** (`roteiro`): a voz do próprio sistema (System.Speech no Windows, `say` no Mac, espeak-ng no Linux, que
+  a pessoa instala se quiser). O áudio é só para ensaio e não vai para o vídeo.
 - **FFmpeg** (tela verde, medição, mix): LGPL ou GPL conforme a compilação; não vem neste repositório, a pessoa instala
   (a skill `preparar` explica).
 

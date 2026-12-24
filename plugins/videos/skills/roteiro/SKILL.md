@@ -1,6 +1,6 @@
 ---
 name: roteiro
-description: Roteiro (copy falada) de vídeo curto pelo método kishotenketsu — anúncio de ~60 s ou post orgânico de 25 a 45 s, para qualquer negócio, em português ou espanhol, pronto para gravar. Use para escrever um roteiro novo, uma variação de um anúncio aprovado, a versão em outro idioma, revisar um roteiro antes de gravar ou analisar um anúncio pelo método. Post orgânico começa pelo maestro, que chama esta skill com o molde e a pasta do post.
+description: Roteiro (copy falada) de vídeo curto pelo método kishotenketsu — anúncio de ~60 s ou post orgânico curto, para qualquer negócio, em português ou espanhol, pronto para gravar. Use para escrever um roteiro novo, uma variação de um anúncio aprovado, a versão em outro idioma, revisar um roteiro antes de gravar ou analisar um anúncio pelo método. Post orgânico começa pelo maestro, que chama esta skill com o molde e a pasta do post.
 ---
 
 # Roteiro kishotenketsu
@@ -14,13 +14,27 @@ desenvolvimento ou Shô, virada ou Ten, fecho ou Ketsu) e a 11 (glossário); as 
 - `references/producao.md`: metas de palavras e proporções por duração, frase como tomada, formatos e onde salvar.
 - `references/espanhol.md`: espanhol rioplatense falado por brasileiro (voseo, glossário, botão, sons de risco).
 - `references/negocio-modelo.md`: o modelo do `negocio.md`.
+- `references/escrita-para-o-ouvido.md`: amostras da fala do narrador, frase que se ouve, fala separada das notas,
+  versões, o gancho sozinho e o caminho da fala livre. Vale para todo roteiro: leia antes do passo 1.
+
+Ferramentas (Node, sem instalar nada; `<skill>` é a pasta desta skill):
+- `node "<skill>/scripts/cara-de-ia.mjs" "<arquivo>"`: aponta o que soa como texto gerado (travessão, "não é X, é Y",
+  trio de efeito, fecho de efeito, palavra de redação, trecho sem pausa que não cabe numa respiração, frase que não
+  cabe numa tomada, começo repetido), com a linha e uma sugestão. Não reescreve. Lê `.txt`, `.md` ou o
+  `roteiro.json`. As regras estão em `scripts/lib/sinais.mjs`.
+- `node "<skill>/scripts/voz-guia.mjs" "<arquivo>"`: lê a fala com a voz do computador (Windows, Mac; no Linux, com o
+  espeak-ng) e grava um áudio de ensaio. Opcional: serve para a pessoa ouvir o ritmo antes de gravar; `--frases 1-2`
+  lê só o gancho.
+- `node "<skill>/scripts/narracao.mjs" "<arquivo>"`: grava ao lado a fala como se diz, uma frase por linha (números e
+  dinheiro por extenso; siglas com `--siglas "ADK=a dê cá"`), e lista as siglas e os gêneros para conferir.
 
 ## Passo 0: qual caminho
 
 - **Roteiro novo** → passos 1 a 7.
 - **Post orgânico** (vem do maestro, com um molde), **variação** de um anúncio aprovado, **outro idioma**, **revisar
-  antes de gravar**, **analisar anúncio aprovado** ou **anúncio no ar com números** → leia a seção do caminho em
-  `references/caminhos.md` antes do passo 1; ela diz quais passos rodam e o que muda neles.
+  antes de gravar**, **analisar anúncio aprovado**, **anúncio no ar com números** ou **fala livre** (a pessoa fala
+  solto e o roteiro sai das frases dela) → leia a seção do caminho em `references/caminhos.md` antes do passo 1; ela
+  diz quais passos rodam e o que muda neles.
 
 ## Passos
 
@@ -28,7 +42,8 @@ desenvolvimento ou Shô, virada ou Ten, fecho ou Ketsu) e a 11 (glossário); as 
    guarde. Funções e garantia: confirmadas pela pessoa ou do `negocio.md`. Destino do clique e botão: confirmados para
    esta peça; sem confirmação, fala neutra e pendência. País, idioma, nicho com o recorte e duração: confirmados ou
    assumidos. Preço: só para o plano de teste. Desejáveis: um episódio real do narrador ligado ao tema (ou caso de
-   cliente com permissão), palavras reais do público, verba e taxas do funil, métricas de peças anteriores.
+   cliente com permissão), palavras reais do público, verba e taxas do funil, métricas de peças anteriores. Sem a seção
+   Tom preenchida, peça as amostras da fala (`references/escrita-para-o-ouvido.md`).
    *Concluído quando* cada item tem a origem anotada (confirmado, `negocio.md`, assumido ou `[dado real]`) na seção 1a
    do `roteiro.md`.
 2. **Ficha prévia e perguntas.** Uma linha para cada: oferta (partida) e desejo real (chegada); subnicho (quem empacou,
@@ -52,8 +67,9 @@ desenvolvimento ou Shô, virada ou Ten, fecho ou Ketsu) e a 11 (glossário); as 
    na seção 1c e continua fazendo sentido com o produto apagado.
 4. **Três aberturas**, de três famílias diferentes entre as seis do método (seção 3): dor vizinha, medo na medida,
    fato estranho, custo escondido, cena testemunhada (só com o `[dado real]` confirmado) e recusa; da quarta em diante,
-   pode repetir família com assunto novo. Os quatro filtros da seção 3, respondidos sim ou não, com o motivo, numa linha
-   por abertura: verdade (o público concorda calado?); longe do produto, com caminho de volta (e não é a dor do produto
+   pode repetir família com assunto novo. Cada uma passa primeiro pelo teste do gancho sozinho
+   (`references/escrita-para-o-ouvido.md`) e depois pelos quatro filtros da seção 3, respondidos sim ou não, com o
+   motivo, numa linha por abertura: verdade (o público concorda calado?); longe do produto, com caminho de volta (e não é a dor do produto
    vista do outro lado do balcão?); não culpa ninguém; teste do domingo. O gancho se ouve uma vez só: frase de duplo
    sentido reprova.
    Resposta "médio", condicionada ou que dependa de `[dado real]` reprova. Compare família, assunto e virada com o que
@@ -73,11 +89,13 @@ desenvolvimento ou Shô, virada ou Ten, fecho ou Ketsu) e a 11 (glossário); as 
 7. **Revisão e entrega.** Primeiro a auditoria pelos Padrões de Publicidade da Meta (se houver uma skill de auditoria de
    políticas instalada, use-a), bloco a bloco, sobre fala, letreiros, cenas, cartões e cartela; texto principal, título
    e destino entram como pendência; risco escrito em palavras (alto, moderado, baixo). Corrija os riscos altos e, em
-   espanhol, faça a passada de `references/espanhol.md`. Depois as 12 perguntas da seção 8 do método, cada uma
+   espanhol, faça a passada de `references/espanhol.md`; em português, rode o `cara-de-ia.mjs` no teleprompter e
+   ajuste ou justifique cada suspeita. Depois as 12 perguntas da seção 8 do método, cada uma
    respondida "passa" ou "não passa" (onde a pergunta procura um defeito, passa quem não o tem; pergunta sem dado para
    responder vira pendência, nunca "passa"; a pergunta 3 se responde parando a ~33% da fala), e os critérios abaixo,
    para a versão recomendada e as alternativas. Grave `roteiro.md` e `roteiro.json` onde `references/producao.md` manda
-   e entregue à pessoa: o roteiro recomendado, a duração, as alternativas numa linha cada, as pendências `[dado real]`
+   (mais a narração, com o `narracao.mjs`; revisão pedida depois grava a v2 ao lado, sem sobrescrever) e entregue à
+   pessoa: o roteiro recomendado, a duração, as alternativas numa linha cada, as pendências `[dado real]`
    separadas entre as que mudam a fala (bloqueiam a gravação) e as que só servem à campanha, e até 3 decisões.
    *Concluído quando* nenhum "não passa" ficou sem ajuste ou justificativa, o plano de teste (no post, o texto do post, a
    palavra e a mensagem) está na seção 7 do `roteiro.md` e as frases de cada `roteiro.json` são as do teleprompter,
@@ -94,7 +112,8 @@ desenvolvimento ou Shô, virada ou Ten, fecho ou Ketsu) e a 11 (glossário); as 
 3. Produto só no fecho, na faixa de `references/producao.md`, em meia frase, sem preço.
 4. O narrador fala como ele mesmo (eu, a gente): a primeira pessoa sobre o trabalho que ele faz (`negocio.md`, Tom) já
    cumpre; um episódio dele pede `[dado real]`, e sem ele a peça passa com ressalva e a pergunta vai para as pendências.
-5. Palavras faladas, duração e frases dentro de `references/producao.md`.
+5. Frases dentro de `references/producao.md`; no anúncio, palavras faladas e duração também. No post orgânico, a
+   duração é só informação e não reprova.
 6. Espanhol para Argentina ou Uruguai inteiro no voseo.
 
 ## Sempre

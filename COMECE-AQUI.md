@@ -77,9 +77,10 @@ Fale do jeito que quiser; o Claude escolhe a skill. Exemplos:
 - "faz um vídeo de antes e depois com estas fotos" (antes-e-depois);
 - "transforma este texto num vídeo" (video-de-texto);
 - "edita minha gravação com as telas por cima" ou "quero um vídeo comigo falando e os prints em cima" (video-falado;
-  ele escreve o roteiro com você, monta as telas e te dá a folha de gravação);
+  ele escreve o roteiro com você, monta as telas e te dá a folha de gravação; se você gravou falando solto, ele limpa
+  e mostra a lista de cortes para você aprovar);
 - "escreve o roteiro de um anúncio de 60 segundos para o meu negócio" (roteiro; na primeira vez ele pergunta o que o
-  seu negócio faz e guarda);
+  seu negócio faz e guarda) ou "transforma esta fala minha num roteiro" (ele mantém as suas frases);
 - "o que está viralizando no meu nicho?" ou "disseca este vídeo: <link>" (espião; na primeira vez ele monta com você o
   radar da sua conta);
 - "faz o próximo post do meu Instagram" ou "monta a semana de conteúdo" (maestro);

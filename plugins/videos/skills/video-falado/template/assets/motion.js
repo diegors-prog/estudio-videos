@@ -9,8 +9,9 @@
   - soco: a câmera vai até a linha marcada (até ~1,22, 0,6 s in-out) e volta;
   - entradas: mola (back.out) em cartões, chips e ícones; power3.out de baixo em janelas grandes;
   - marca-texto: wipe da esquerda para a direita em 0,35 s; números contam até o valor final;
-  - transições entre cenas (no máximo 3 ou 4 no vídeo): push (sobe) e whip (de lado, com desfoque horizontal).
-    A cena que sai e a que entra fazem o mesmo movimento, na mesma curva: M.sai_cena e M.entra_cena.
+  - transições entre cenas (no máximo 3 ou 4 no vídeo): push (sobe), whip (de lado, com desfoque horizontal), iris
+    (círculo que abre num ponto) e fenda (faixa que abre do meio). A cena que sai e a que entra fazem o mesmo
+    movimento, na mesma curva: M.sai_cena e M.entra_cena.
 */
 (function () {
   const FPS = 30;
@@ -321,9 +322,36 @@
   M.PUSH = 0.45;
   M.WHIP = 0.4;
 
+  M.IRIS = 0.5;
+  M.FENDA = 0.4;
+  // íris e fenda: a cena que entra abre por um recorte (clip-path) e a que sai ganha um buraco do mesmo tamanho
+  // (mask-image), os dois pela mesma variável e na mesma curva. Assim a passagem fica igual qualquer que seja a cena
+  // desenhada por cima. A íris abre no ponto que vem no tipo ("iris 30% 60%"): o último lugar que o olho viu.
+  function raioIris(tr, ponto) {
+    const el = document.querySelector(tr);
+    const w = (el && el.offsetWidth) || 1080;
+    const h = (el && el.offsetHeight) || 1180;
+    const p = String(ponto).split(" ").map(parseFloat);
+    const x = (p[0] / 100) * w;
+    const y = (p[1] / 100) * h;
+    return Math.ceil(Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y))) + 2;
+  }
+  const pontoDe = (tipo) => String(tipo).split(" ").slice(1).join(" ") || "50% 45%";
+  const FENDA_MASCARA = "linear-gradient(180deg, #000 calc(50% - var(--fenda)), transparent calc(50% - var(--fenda)), transparent calc(50% + var(--fenda)), #000 calc(50% + var(--fenda)))";
+
   M.entra_cena = function (tl, id, tipo) {
     const tr = "#" + id + "-tr";
-    if (tipo === "push") {
+    const base = String(tipo).split(" ")[0];
+    if (base === "iris") {
+      const ponto = pontoDe(tipo);
+      tl.set(tr, { clipPath: "circle(var(--iris) at " + ponto + ")" }, 0);
+      tl.fromTo(tr, { "--iris": "0px" }, { "--iris": raioIris(tr, ponto) + "px", duration: M.IRIS, ease: "power2.inOut" }, 0);
+      tl.set(tr, { clipPath: "none" }, M.IRIS);
+    } else if (base === "fenda") {
+      tl.set(tr, { clipPath: "inset(calc(50% - var(--fenda)) 0px calc(50% - var(--fenda)) 0px)" }, 0);
+      tl.fromTo(tr, { "--fenda": "0%" }, { "--fenda": "50%", duration: M.FENDA, ease: "power3.inOut" }, 0);
+      tl.set(tr, { clipPath: "none" }, M.FENDA);
+    } else if (tipo === "push") {
       tl.fromTo(tr, { yPercent: 100 }, { yPercent: 0, duration: M.PUSH, ease: "expo.inOut" }, 0);
     } else if (tipo === "whip") {
       tl.set(tr, { filter: "url(#" + id + "-hb)" }, 0);
@@ -337,7 +365,16 @@
 
   M.sai_cena = function (tl, id, tipo, t) {
     const tr = "#" + id + "-tr";
-    if (tipo === "push") {
+    const base = String(tipo).split(" ")[0];
+    if (base === "iris") {
+      const ponto = pontoDe(tipo);
+      const m = "radial-gradient(circle at " + ponto + ", transparent var(--iris), #000 calc(var(--iris) + 1px))";
+      tl.set(tr, { "--iris": "0px", maskImage: m, webkitMaskImage: m }, t);
+      tl.to(tr, { "--iris": raioIris(tr, ponto) + "px", duration: M.IRIS, ease: "power2.inOut" }, t);
+    } else if (base === "fenda") {
+      tl.set(tr, { "--fenda": "0%", maskImage: FENDA_MASCARA, webkitMaskImage: FENDA_MASCARA }, t);
+      tl.to(tr, { "--fenda": "50%", duration: M.FENDA, ease: "power3.inOut" }, t);
+    } else if (tipo === "push") {
       tl.to(tr, { yPercent: -100, duration: M.PUSH, ease: "expo.inOut" }, t);
     } else if (tipo === "whip") {
       tl.set(tr, { filter: "url(#" + id + "-hb)" }, t);
